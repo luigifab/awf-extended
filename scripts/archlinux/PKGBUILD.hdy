@@ -1,5 +1,5 @@
 pkgname=awf-hdy
-pkgver=4.3.0
+pkgver=4.4.0
 pkgrel=1
 pkgdesc='Theme preview application for Handy'
 url='https://github.com/luigifab/awf-extended'

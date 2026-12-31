@@ -1,5 +1,5 @@
 Name:          awf-qt6
-Version:       4.3.0
+Version:       4.4.0
 Release:       %mkrel 1
 Summary:       Theme preview application for Qt 6
 Summary(fr):   Application d'aperçu de thème pour Qt 6
@@ -64,6 +64,9 @@ autoreconf -fi
 
 
 %changelog
+* Wed Mar 03 2027 Fabrice Creuzot <code@luigifab.fr> - 4.4.0-1.mga
+- New upstream release
+
 * Fri Jan 01 2027 Fabrice Creuzot <code@luigifab.fr> - 4.3.0-1.mga
 - New upstream release
 

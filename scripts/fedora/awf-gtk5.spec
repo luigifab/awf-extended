@@ -1,5 +1,5 @@
 Name:          awf-gtk5
-Version:       4.3.0
+Version:       4.4.0
 Release:       1%{?dist}
 Summary:       Theme preview application for GTK 5
 Summary(fr):   Application d'aperçu de thème pour GTK 5
@@ -63,8 +63,11 @@ autoreconf -fi
 
 
 %changelog
-* Fri Jan 01 2027 Fabrice Creuzot <code@luigifab.fr> - 4.3.0-1
+* Wed Mar 03 2027 Fabrice Creuzot <code@luigifab.fr> - 4.4.0-1
 - Initial Fedora package release (Closes: rhbz#2428546)
+
+
+
 
 
 

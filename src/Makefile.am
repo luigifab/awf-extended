@@ -40,7 +40,7 @@ endif
 if GTK2
 bin_PROGRAMS     += awf-gtk2
 awf_gtk2_SOURCES  = awf-gtk2.c
-awf_gtk2_CPPFLAGS = $(GTK2_CFLAGS) $(LIBNOTIFY_CFLAGS) -DAWF_COLOR='"$(ICON_COLOR_GTK)"' -DLOCALEDIR='"$(datadir)/locale"'
+awf_gtk2_CPPFLAGS = $(GTK2_CFLAGS) $(LIBNOTIFY_CFLAGS) -DLOCALEDIR='"$(datadir)/locale"'
 awf_gtk2_LDADD    = $(GTK2_LIBS) $(LIBNOTIFY_LIBS)
 if WINDOWS
 awf_gtk2_LDADD   += awf-gtk2-res.o
@@ -99,7 +99,7 @@ BUILT_SOURCES    += awf-qt4.moc
 awf-qt4.moc: awf-qt4.cpp
 	$(QT4_MOC) $(QT4_CFLAGS) $< -o $@
 awf_qt4_SOURCES   = awf-qt4.cpp
-awf_qt4_CPPFLAGS  = $(QT4_CFLAGS) -DAWF_COLOR='"$(ICON_COLOR_QT)"' -DLOCALEDIR='"$(datadir)/locale"'
+awf_qt4_CPPFLAGS  = $(QT4_CFLAGS) -DLOCALEDIR='"$(datadir)/locale"'
 awf_qt4_LDADD     = $(QT4_LIBS)
 awf_qt4_CXXFLAGS  = -fPIC -std=gnu++11
 if WINDOWS
@@ -117,7 +117,7 @@ BUILT_SOURCES    += awf-qt5.moc
 awf-qt5.moc: awf-qt5.cpp
 	$(QT5_MOC) $(QT5_CFLAGS) $< -o $@
 awf_qt5_SOURCES   = awf-qt5.cpp
-awf_qt5_CPPFLAGS  = $(QT5_CFLAGS) -DAWF_COLOR='"$(ICON_COLOR_QT)"' -DLOCALEDIR='"$(datadir)/locale"'
+awf_qt5_CPPFLAGS  = $(QT5_CFLAGS) -DLOCALEDIR='"$(datadir)/locale"'
 awf_qt5_LDADD     = $(QT5_LIBS)
 awf_qt5_CXXFLAGS  = -fPIC -std=c++17
 if WINDOWS
@@ -135,7 +135,7 @@ BUILT_SOURCES    += awf-qt6.moc
 awf-qt6.moc: awf-qt6.cpp
 	$(QT6_MOC) $(QT6_CFLAGS) $< -o $@
 awf_qt6_SOURCES   = awf-qt6.cpp
-awf_qt6_CPPFLAGS  = $(QT6_CFLAGS) -DAWF_COLOR='"$(ICON_COLOR_QT)"' -DLOCALEDIR='"$(datadir)/locale"'
+awf_qt6_CPPFLAGS  = $(QT6_CFLAGS) -DLOCALEDIR='"$(datadir)/locale"'
 awf_qt6_LDADD     = $(QT6_LIBS)
 awf_qt6_CXXFLAGS  = -fPIC -std=c++17
 if WINDOWS
@@ -153,7 +153,7 @@ BUILT_SOURCES    += awf-qt7.moc
 awf-qt7.moc: awf-qt7.cpp
 	$(QT7_MOC) $(QT7_CFLAGS) $< -o $@
 awf_qt7_SOURCES   = awf-qt7.cpp
-awf_qt7_CPPFLAGS  = $(QT7_CFLAGS) -DAWF_COLOR='"$(ICON_COLOR_QT)"' -DLOCALEDIR='"$(datadir)/locale"'
+awf_qt7_CPPFLAGS  = $(QT7_CFLAGS) -DLOCALEDIR='"$(datadir)/locale"'
 awf_qt7_LDADD     = $(QT7_LIBS)
 awf_qt7_CXXFLAGS  = -fPIC -std=c++17
 if WINDOWS

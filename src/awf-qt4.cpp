@@ -1,6 +1,6 @@
 /**
  * Forked  M/10/03/2020
- * Updated J/24/12/2026
+ * Updated J/31/12/2026
  *
  * Copyright 2020-2027 | Fabrice Creuzot (luigifab) <code~luigifab~fr>
  * https://github.com/luigifab/awf-extended
@@ -313,7 +313,7 @@ static void update_widgets();
 static void update_notebooks();
 static void display_notification();
 static void on_sighup(int signum);
-static bool take_screenshot();
+static void take_screenshot(bool reloaded);
 static void create_window();
 static void create_widgets(AwfVBox *root);
 static void create_toolbar(AwfToolBar *toolbar);
@@ -368,6 +368,10 @@ public:
 		if ((event->type() == QEvent::Timer) && awf_sighup) {
 			awf_sighup = 0;
 			on_sighup(0);
+		}
+		// dialogs do not receive the shortcuts of the window, so add the inspector shortcut to each new dialog
+		if ((event->type() == QEvent::Show) && obj->inherits("QDialog")) {
+			static_cast<QWidget*>(obj)->addAction(findChild<QAction*>(AWF_INSP));
 		}
 		return QMainWindow::eventFilter(obj, event);
 	}
@@ -604,7 +608,7 @@ int main(int argc, char **argv) {
 	};
 
 	QString cppVersion;
-	while ((opt = getopt_long(argc, argv, "hvlt:s:", options, null)) != -1) {
+	while ((opt = getopt_long(argc, argv, "-hvlt:s:", options, null)) != -1) {
 		switch (opt) {
 			// --version -v
 			case 'v':
@@ -664,7 +668,7 @@ int main(int argc, char **argv) {
 					.arg(QString(_app(" started with: qt %1")).arg(qVersion()));
 				QByteArray helpUtf8 = help.toUtf8();
 				fwrite(helpUtf8.constData(), 1, helpUtf8.size(), stdout);
-				return (opt == '?') ? 1 : status;
+				return ((opt == '?') || (opt == 1)) ? 1 : status;
 		}
 	}
 
@@ -768,15 +772,10 @@ static void update_theme(QString newTheme) {
 			QApplication::processEvents();
 			window->resize(window->minimumSizeHint());
 
-			if (!opt_screenshot.isEmpty()) {
-				if (take_screenshot())
-					update_statusbar(_app("Theme %1 reloaded, then screenshot saved (%2).").arg(current_theme).arg(opt_screenshot));
-				else
-					update_statusbar(_app("Theme %1 reloaded (error saving screenshot).").arg(current_theme));
-			}
-			else {
+			if (opt_screenshot.isEmpty())
 				update_statusbar(_app("Theme %1 reloaded.").arg(current_theme));
-			}
+			else
+				take_screenshot(true);
 
 			if (awf_debug)
 				printf("\033[33m[debug]\033[00m update_theme_after1: %s\n", current_theme.toUtf8().constData());
@@ -803,7 +802,7 @@ static void update_theme(QString newTheme) {
 		}
 	}
 	else if ((newTheme == "refresh") && !opt_screenshot.isEmpty()) {
-		take_screenshot();
+		take_screenshot(false);
 	}
 }
 
@@ -818,7 +817,7 @@ static void update_statusbar(QString message) {
 		statusbar->showMessage(QTime::currentTime().toString("HH:mm:ss") + " - " + message, 0);
 
 		AwfStatusAnimation *anim = new AwfStatusAnimation(statusbar);
-		anim->setStartValue(QColor("#" AWF_COLOR));
+		anim->setStartValue(window->palette().color(QPalette::Highlight));
 		anim->setEndValue(window->palette().color(QPalette::Window));
 		anim->setDuration(1000);
 		anim->start(QAbstractAnimation::DeleteWhenStopped);
@@ -1021,17 +1020,23 @@ static void on_sighup(int signum) {
 	update_theme("refresh"); // best effort
 }
 
-static bool take_screenshot() { // without window borders
+static void take_screenshot(bool reloaded) { // without window borders
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m take_screenshot()\n");
 
+	QString path = opt_screenshot.isEmpty() ? QDir::temp().filePath(GETTEXT_PACKAGE ".png") : opt_screenshot;
 	QPixmap pixmap = QPixmap::grabWidget(window);
-	bool result = pixmap.save(opt_screenshot, "PNG", 0); // 0 = 9
+
+	bool result = pixmap.save(path, "PNG", 0); // 0 = 9
 	if (!result)
 		printf("\033[1;31m[error]\033[00m screenshot error: save width=%d height=%d\n", pixmap.width(), pixmap.height());
 
-	return result;
+	if (reloaded)
+		update_statusbar(result ? _app("Theme %1 reloaded, then screenshot saved (%2).").arg(current_theme).arg(path) :
+			_app("Theme %1 reloaded (error saving screenshot).").arg(current_theme));
+	else
+		update_statusbar(result ? _app("Screenshot saved (%1).").arg(path) : _app("Error saving screenshot."));
 }
 
 
@@ -1048,7 +1053,7 @@ static void create_window() {
 	window->setWindowTitle(_app("A widget factory - Qt %1.%2").arg(QT_VERSION_MAJOR).arg(QT_VERSION_MINOR));
 	window->setObjectName("AwfMainWindow");
 	window->setProperty("class", QString("qt-%1%2").arg(QT_VERSION_MAJOR).arg(QT_VERSION_MINOR));
-	window->installEventFilter(window);
+	qApp->installEventFilter(window);
 
 	#if defined (Q_OS_UNIX)
 		QApplication::setWindowIcon(QIcon::fromTheme(GETTEXT_PACKAGE));
@@ -1104,6 +1109,7 @@ static void create_window() {
 	window->addToolBar(toolbar);
 
 	QString theme = (current_theme == "auto") ? qApp->style()->objectName() : current_theme;
+	window->ensurePolished();
 	update_statusbar(_app("Theme %1 loaded.").arg(theme.replace(0, 1, theme.left(1).toUpper())));
 	progress9 = new QProgressBar;
 	progress9->setMaximumWidth(140);
@@ -1340,10 +1346,9 @@ static void create_toolbar(AwfToolBar *toolbar) {
 
 	tool5 = new QToolButton;
 	tool5->setIcon(get_icon("camera-photo"));
-	tool5->setEnabled(opt_screenshot.isEmpty() ? false : true);
-	//QObject::connect(tool5, &QToolButton::clicked, take_screenshot);
+	//QObject::connect(tool5, &QToolButton::clicked, [](){ take_screenshot(false); });
 		caller = new AwfCall(tool5);
-		caller->fn = take_screenshot;
+		caller->fn = [](){ take_screenshot(false); };
 		QObject::connect(tool5, SIGNAL(clicked()), caller, SLOT(run()));
 
 	tool6 = new QToolButton;
@@ -1626,7 +1631,7 @@ static void create_otherbuttons(AwfVBox *root1, AwfHBox *root2, AwfHBox *root3, 
 	button5->setProperty("class", "awf-cheatcode-colorbtn");
 	//QObject::connect(button5, &QPushButton::clicked, [=](){
 		caller = new AwfCall(button5);
-		caller->fn = [=](){ QColorDialog::getColor(QColor("#" AWF_COLOR), window, "QColorDialog"); };
+		caller->fn = [=](){ QColorDialog::getColor(window->palette().color(QPalette::Highlight), window, "QColorDialog"); };
 		QObject::connect(button5, SIGNAL(clicked()), caller, SLOT(run()));
 
 	button6 = new QPushButton(_app("Choose a font"));
@@ -2981,6 +2986,22 @@ static void dialog_inspector() {
 			QObject::connect(counter, SIGNAL(timeout()), caller, SLOT(run()));
 
 		inspector->show();
+	}
+
+	// a modal dialog blocks all windows except its children, so attach the inspector to the dialog
+	QWidget *dialog = QApplication::activeModalWidget();
+	if (dialog && (inspector->parentWidget() != dialog)) {
+		auto attach = [](QWidget *parent){
+			QRect rect = inspector->geometry();
+			inspector->setParent(parent, Qt::Window);
+			inspector->setGeometry(rect);
+			inspector->show();
+		};
+		attach(dialog);
+		//QObject::connect(dialog, &QDialog::finished, inspector, [=](){
+			AwfCall *caller = new AwfCall(inspector);
+			caller->fn = [=](){ attach(window); };
+			QObject::connect(dialog, SIGNAL(finished(int)), caller, SLOT(run()));
 	}
 }
 

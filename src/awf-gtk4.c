@@ -1,6 +1,6 @@
 /**
  * Forked  M/10/03/2020
- * Updated J/24/12/2026
+ * Updated J/31/12/2026
  *
  * Copyright 2020-2027 | Fabrice Creuzot (luigifab) <code~luigifab~fr>
  * https://github.com/luigifab/awf-extended
@@ -26,14 +26,14 @@
  *
  *
  * Translations update:
- *  https://github.com/GNOME/gtk/blob/4.24.1/po/fr.po
+ *  https://github.com/GNOME/gtk/blob/4.25.1/po/fr.po
  *  xgettext --keyword=_app -d awf -o src/awf.pot -k_ -s src/awf-*.c*
  *  msgmerge src/po/fr.po src/awf.pot -o src/po/fr.po
  *  msgfmt src/po/fr.po -o /usr/share/locale/fr/LC_MESSAGES/awf-gtk4.mo
  *
  * Tested with build.sh (via VirtualBox 7) with:
  *  Debian Testing 64                  (1536 MB) GTK 2.24/3.24/4.24 + GLIB 2.90 + Pango 1.58
- *  Fedora Rawhide 64                  (1536 MB) GTK 2.24/3.24/4.24 + GLIB 2.90 + Pango 1.58
+ *  Fedora Rawhide 64                  (1536 MB) GTK 2.24/3.24/4.25 + GLIB 2.91 + Pango 1.59
  *  Ubuntu 26.04 Resolute Raccoon 64   (4096 MB) GTK 2.24/3.24/4.22 + GLIB 2.87 + Pango 1.56
  *  Ubuntu 25.10 Questing Quokka 64    (4096 MB) GTK 2.24/3.24/4.20 + GLIB 2.86 + Pango 1.56
  *  Ubuntu 25.04 Plucky Puffin 64      (4096 MB) GTK 2.24/3.24/4.18 + GLIB 2.84 + Pango 1.56
@@ -95,22 +95,23 @@
 #define PANEH (gtk_paned_new (GTK_ORIENTATION_HORIZONTAL))
 #define PANEV (gtk_paned_new (GTK_ORIENTATION_VERTICAL))
 
-#define AWF_OPEN "<AWF>/Test/Open"
-#define AWF_SAVE "<AWF>/Test/Save"
-#define AWF_REFR "<AWF>/Test/Refresh"
-#define AWF_RECE "<AWF>/Test/Recent"
-#define AWF_CALE "<AWF>/Test/Calendar"
-#define AWF_SCAL "<AWF>/Test/Scales"
-#define AWF_PROP "<AWF>/Test/Properties"
-#define AWF_PRSE "<AWF>/Test/PrintSetup"
-#define AWF_PRIN "<AWF>/Test/Print"
-#define AWF_MCUT "<AWF>/Test/More/Cut"
-#define AWF_MCOP "<AWF>/Test/More/Copy"
-#define AWF_MPAS "<AWF>/Test/More/Paste"
-#define AWF_CLOS "<AWF>/Test/Close"
-#define AWF_QUIT "<AWF>/Test/Quit"
-#define AWF_INSP "<AWF>/Test/Inspector"
-#define AWF_ABOU "<AWF>/Test/About"
+// Test.Open instead of <AWF>/Test/Open for GTK 4.25+
+#define AWF_OPEN "Test.Open"
+#define AWF_SAVE "Test.Save"
+#define AWF_REFR "Test.Refresh"
+#define AWF_RECE "Test.Recent"
+#define AWF_CALE "Test.Calendar"
+#define AWF_SCAL "Test.Scales"
+#define AWF_PROP "Test.Properties"
+#define AWF_PRSE "Test.PrintSetup"
+#define AWF_PRIN "Test.Print"
+#define AWF_MCUT "Test.More.Cut"
+#define AWF_MCOP "Test.More.Copy"
+#define AWF_MPAS "Test.More.Paste"
+#define AWF_CLOS "Test.Close"
+#define AWF_QUIT "Test.Quit"
+#define AWF_INSP "Test.Inspector"
+#define AWF_ABOU "Test.About"
 
 #define AWF_ACCEL_OPEN "<Control>O"
 #define AWF_ACCEL_SAVE "<Control>S"
@@ -162,6 +163,7 @@ static inline int awf_sort(gconstpointer a, gconstpointer b);
 static void notify_updated_gtktheme(GSettings *settings, gchar *key);
 static void update_text_direction(int direction);
 static void update_theme(gchar *newTheme);
+static void update_color_button(GtkWidget *button);
 static void update_statusbar(gchar *message);
 static void update_values(GtkRange *range);
 static void update_widgets();
@@ -171,7 +173,7 @@ static void display_notification();
 static void find_and_update_labels(GtkWidget *widget);
 static gboolean find_and_check_menuradio(GMenuModel *model, gchar *search);
 static gboolean on_sighup(void *data);
-static gboolean take_screenshot();
+static gboolean take_screenshot(void *reloaded);
 static void create_window(GtkApplication *app);
 static void create_widgets(GtkWidget *root);
 static void add_to(GtkWidget *root, GtkWidget *widget, gboolean expand, gboolean fill, guint padding, guint spacing);
@@ -202,6 +204,7 @@ static void accels_load(GtkApplication *app);
 static gboolean accels_keypad(GtkEventControllerKey *controller, guint keyval, guint keycode, GdkModifierType state, gpointer data);
 static gboolean accels_change(GtkEventControllerKey *controller, guint keyval, guint keycode, GdkModifierType state, gpointer data);
 static void accels_attach(GtkWidget *widget);
+static void accels_dialog(GListModel *list, guint position, guint removed, guint added, gpointer app);
 static void accels_save();
 static void dialog_open();
 static void dialog_save();
@@ -322,7 +325,7 @@ int main(int argc, gchar **argv) {
 	};
 
 	gchar *t1, *t2, *t3;
-	while ((opt = getopt_long(argc, argv, "hvlt:s:", options, NULL)) != -1) {
+	while ((opt = getopt_long(argc, argv, "-hvlt:s:", options, NULL)) != -1) {
 		switch (opt) {
 			// --version -v
 			case 'v':
@@ -380,7 +383,7 @@ int main(int argc, gchar **argv) {
 				g_free(t1);
 				g_free(t2);
 				g_free(t3);
-				return (opt == '?') ? 1 : status;
+				return ((opt == '?') || (opt == 1)) ? 1 : status;
 		}
 	}
 
@@ -592,16 +595,7 @@ static void update_theme(gchar *newTheme) {
 		gtk_window_set_default_size(GTK_WINDOW(window), 50, 50);
 
 		if (opt_screenshot) {
-			if (take_screenshot()) {
-				gchar *text = g_strdup_printf(_app("Theme %s reloaded, then screenshot saved (%s)."), current_theme, opt_screenshot);
-				update_statusbar(text);
-				g_free(text);
-			}
-			else {
-				gchar *text = g_strdup_printf(_app("Theme %s reloaded (error saving screenshot)."), current_theme);
-				update_statusbar(text);
-				g_free(text);
-			}
+			g_timeout_add(250, take_screenshot, GINT_TO_POINTER(TRUE)); // wait for the window to be redrawn
 		}
 		else {
 			gchar *text = g_strdup_printf(_app("Theme %s reloaded."), current_theme);
@@ -650,6 +644,19 @@ static void update_theme(gchar *newTheme) {
 		if (awf_debug)
 			g_printf("\033[33m[debug]\033[00m update_theme_after3: %s\n", current_theme);
 	}
+}
+
+static void update_color_button(GtkWidget *button) {
+
+	if (awf_trace)
+		g_printf("\033[36m[trace]\033[00m update_color_button()*\n");
+
+	GdkRGBA color;
+	G_GNUC_BEGIN_IGNORE_DEPRECATIONS // GTK 4.10+
+	if (!gtk_style_context_lookup_color(gtk_widget_get_style_context(button), "theme_selected_bg_color", &color))
+		gdk_rgba_parse(&color, "#" AWF_COLOR);
+	G_GNUC_END_IGNORE_DEPRECATIONS
+	g_object_set(button, "rgba", &color, NULL);
 }
 
 static void update_statusbar(gchar *message) {
@@ -907,12 +914,13 @@ static gboolean on_sighup(void *data) {
 	return G_SOURCE_CONTINUE;
 }
 
-static gboolean take_screenshot() { // without window borders
+static gboolean take_screenshot(void *reloaded) { // without window borders
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m take_screenshot()\n");
 
 	gboolean result = FALSE;
+	gchar *path = opt_screenshot ? g_strdup(opt_screenshot) : g_build_filename(g_get_tmp_dir(), GETTEXT_PACKAGE ".png", NULL);
 	graphene_rect_t bounds;
 	GdkPaintable *paintable = gtk_widget_paintable_new(window);
 	int width = gdk_paintable_get_intrinsic_width(paintable), height = gdk_paintable_get_intrinsic_height(paintable), top = 0;
@@ -954,7 +962,7 @@ static gboolean take_screenshot() { // without window borders
 		GskRenderer *renderer = gtk_native_get_renderer(GTK_NATIVE(window));
 		bounds = GRAPHENE_RECT_INIT(0, (float) top, (float) width, (float) (height - top));
 		GdkTexture *texture = gsk_renderer_render_texture(renderer, node, &bounds);
-		result = gdk_texture_save_to_png(texture, opt_screenshot);
+		result = gdk_texture_save_to_png(texture, path);
 
 		if (!result)
 			g_printf("\033[1;31m[error]\033[00m screenshot error: save width=%d height=%d\n", width, height - top);
@@ -968,7 +976,18 @@ static gboolean take_screenshot() { // without window borders
 
 	g_object_unref(paintable);
 
-	return result;
+	gchar *text;
+	if (reloaded)
+		text = result ? g_strdup_printf(_app("Theme %s reloaded, then screenshot saved (%s)."), current_theme, path) :
+			g_strdup_printf(_app("Theme %s reloaded (error saving screenshot)."), current_theme);
+	else
+		text = result ? g_strdup_printf(_app("Screenshot saved (%s)."), path) : g_strdup(_app("Error saving screenshot."));
+
+	update_statusbar(text);
+	g_free(text);
+	g_free(path);
+
+	return FALSE;
 }
 
 
@@ -1113,7 +1132,7 @@ static void create_window(GtkApplication *app) {
 			GtkCssProvider *provider = gtk_css_provider_new();
 			gtk_css_provider_load_from_data(provider,
 				"@keyframes statusbarflash {"
-				"  0%   { background-color: #" AWF_COLOR "; }"
+				"  0%   { background-color: @theme_selected_bg_color; }"
 				"  100% { background-color: transparent; }"
 				"}"
 				"#AwfMainWindow statusbar.flash {"
@@ -1178,6 +1197,7 @@ static void create_window(GtkApplication *app) {
 	gtk_event_controller_set_propagation_phase(event, GTK_PHASE_CAPTURE);
 	g_signal_connect(event, "key-pressed", G_CALLBACK(accels_keypad), NULL);
 	gtk_widget_add_controller(window, event);
+	g_signal_connect(gtk_window_get_toplevels(), "items-changed", G_CALLBACK(accels_dialog), app);
 
 	gtk_widget_grab_focus(gtk_widget_get_first_child(toolbar)); // focus on the first toolbar button
 	gtk_window_present(GTK_WINDOW(window));
@@ -1331,11 +1351,14 @@ static void add_to(GtkWidget *root, GtkWidget *widget, gboolean expand, gboolean
 	if (!GTK_IS_BOX(widget)) {
 		G_GNUC_BEGIN_IGNORE_DEPRECATIONS // GTK 4.10+
 		GtkStyleContext *style = gtk_widget_get_style_context(widget);
-		gchar *text = gtk_style_context_to_string(style, GTK_STYLE_CONTEXT_PRINT_RECURSE);
+		gchar *nodes = gtk_style_context_to_string(style, GTK_STYLE_CONTEXT_PRINT_RECURSE);
 		G_GNUC_END_IGNORE_DEPRECATIONS
+		const char *title = gtk_widget_get_tooltip_text(widget);
+		gchar *text = g_strconcat(title ? title : "", "\n", nodes, NULL);
 		// @todo remove [ ]
 		g_strstrip(text);
 		gtk_widget_set_tooltip_text(widget, text);
+		g_free(nodes);
 		g_free(text);
 	}
 }
@@ -1363,8 +1386,7 @@ static void create_toolbar(GtkWidget *root) {
 	g_signal_connect_swapped(icon4, "clicked", G_CALLBACK(on_sighup), NULL);
 
 	icon5 = gtk_button_new_from_icon_name("camera-photo");
-	gtk_widget_set_sensitive(icon5, opt_screenshot ? TRUE : FALSE);
-	g_signal_connect(icon5, "clicked", G_CALLBACK(take_screenshot), NULL);
+	g_signal_connect_swapped(icon5, "clicked", G_CALLBACK(take_screenshot), FALSE);
 
 	icon6 = gtk_button_new_from_icon_name("dialog-information");
 	g_signal_connect(icon6, "clicked", G_CALLBACK(display_notification), NULL);
@@ -1610,17 +1632,14 @@ static void create_otherbuttons(GtkWidget *root1, GtkWidget *root2, GtkWidget *r
 
 	// GTK_COLOR_DIALOG_BUTTON or GTK_COLOR_BUTTON
 	#if GTK_CHECK_VERSION (4,10,0)
-		GdkRGBA color;
-		gdk_rgba_parse(&color, "#" AWF_COLOR);
 		button5 = gtk_color_dialog_button_new(gtk_color_dialog_new());
-		gtk_color_dialog_button_set_rgba(GTK_COLOR_DIALOG_BUTTON(button5), &color);
 		gtk_widget_set_tooltip_text(button5, _app("Choose a color"));
 	#else
-		GdkRGBA color;
-		gdk_rgba_parse(&color, "#" AWF_COLOR);
-		button5 = gtk_color_button_new_with_rgba(&color);
+		button5 = gtk_color_button_new();
 		gtk_widget_set_tooltip_text(button5, _app("Choose a color"));
 	#endif
+	g_signal_connect_swapped(gtk_settings_get_default(), "notify::gtk-theme-name", G_CALLBACK(update_color_button), button5);
+	update_color_button(button5);
 
 	// GTK_FONT_DIALOG_BUTTON or GTK_FONT_BUTTON
 	#if GTK_CHECK_VERSION (4,10,0)
@@ -2665,24 +2684,25 @@ static void accels_load(GtkApplication *app) {
 				gchar *kmp = g_strndup(a + 1, b - a - 1);
 				gchar *acl = g_strndup(c + 1, d - c - 1);
 
-				// find action by name
-				if (kmp[0] != '\0') {
+				// find action by name (from <AWF>/Test/Open to app.Test.Open)
+				if (g_str_has_prefix(kmp, "<AWF>/")) {
 
 					if (awf_debug)
 						g_printf("\033[33m[debug]\033[00m accels_foundInFile: %s %s\n", kmp, acl);
 
-					GAction *action = g_action_map_lookup_action(map, kmp);
+					gchar *full = g_strdelimit(g_strdup_printf("app.%s", kmp + 6), "/", '.');
+					GAction *action = g_action_map_lookup_action(map, full + 4);
 					if (action != NULL) {
 
-						gchar *full = g_strdup_printf("app.%s", kmp);
 						if (awf_debug)
 							g_printf("\033[33m[debug]\033[00m accels_foundInMenu: %s %s %s\n", kmp, full, acl);
 
 						const char *acckey[2] = { acl, NULL };
 						gtk_application_set_accels_for_action(app, full, acckey);
 						g_object_set_data(G_OBJECT(action), "shortcutModified", GINT_TO_POINTER(TRUE));
-						g_free(full);
 					}
+
+					g_free(full);
 				}
 
 				g_free(kmp);
@@ -2746,7 +2766,7 @@ static gboolean accels_change(GtkEventControllerKey *controller, guint keyval, g
 	if (!label)
 		return FALSE;
 
-	// to kmp (<AWF>/Test/Open)
+	// to kmp (Test.Open)
 	gchar *kmp = g_object_get_data(G_OBJECT(app), label);
 	if (!kmp) {
 		g_free(label);
@@ -2840,6 +2860,24 @@ static void accels_attach(GtkWidget *widget) {
 		accels_attach(child);
 }
 
+static void accels_dialog(GListModel *list, guint position, guint removed, guint added, gpointer app) {
+
+	// dialogs do not receive the shortcuts of the window, so add the inspector shortcut to each new dialog
+	gchar **accels = gtk_application_get_accels_for_action(app, "app." AWF_INSP);
+
+	if (added && accels[0]) {
+		GtkWidget *dialog = g_list_model_get_item(list, position);
+		GtkEventController *event = gtk_shortcut_controller_new();
+		gtk_shortcut_controller_add_shortcut(GTK_SHORTCUT_CONTROLLER(event),
+			gtk_shortcut_new(gtk_shortcut_trigger_parse_string(accels[0]), gtk_named_action_new("app." AWF_INSP)));
+		gtk_widget_insert_action_group(dialog, "app", app);
+		gtk_widget_add_controller(dialog, event);
+		g_object_unref(dialog);
+	}
+
+	g_strfreev(accels);
+}
+
 static void accels_save() {
 
 	if (awf_trace)
@@ -2859,7 +2897,7 @@ static void accels_save() {
 		g_string_append(content, ";\n");
 
 		for (int idx = 0; names[idx] != NULL; idx++) {
-			if (g_str_has_prefix(names[idx], "<AWF>/")) {
+			if (g_str_has_prefix(names[idx], "Test.")) {
 
 				gchar *full    = g_strdup_printf("app.%s", names[idx]);
 				gchar **accels = gtk_application_get_accels_for_action(app, full);
@@ -2867,7 +2905,7 @@ static void accels_save() {
 				g_string_replace(acl, "<Control>", "<Primary>", 0);
 
 				modified = g_object_get_data(G_OBJECT(g_action_map_lookup_action(G_ACTION_MAP(app), names[idx])), "shortcutModified") != NULL;
-				g_string_append_printf(content, "%s(gtk_accel_path \"%s\" \"%s\")\n", modified ? "" : "; ", names[idx], acl->str);
+				g_string_append_printf(content, "%s(gtk_accel_path \"<AWF>/%s\" \"%s\")\n", modified ? "" : "; ", g_strdelimit(names[idx], ".", '/'), acl->str);
 				g_string_free(acl, TRUE);
 				g_strfreev(accels);
 				g_free(full);
@@ -3077,6 +3115,14 @@ static void dialog_inspector() {
 		g_printf("\033[36m[trace]\033[00m dialog_inspector()\n");
 
 	gtk_window_set_interactive_debugging(TRUE);
+
+	GListModel *list = gtk_window_get_toplevels();
+	for (guint idx = 0; idx < g_list_model_get_n_items(list); idx++) {
+		GtkWidget *widget = g_list_model_get_item(list, idx);
+		if (strcmp(G_OBJECT_TYPE_NAME(widget), "GtkInspectorWindow") == 0)
+			gtk_window_set_default_size(GTK_WINDOW(widget), 600, 400);
+		g_object_unref(widget);
+	}
 }
 
 static void dialog_calendar() {

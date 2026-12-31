@@ -1,3 +1,5 @@
+-- NIGHTLY --
+
 # AWF - A widget factory
 
 A widget factory is a theme preview application for GTK and Qt. It displays the various widget types in a single window allowing to see the visual effect of the applied theme.
@@ -18,7 +20,7 @@ GTK 3.24-classic (with or without Handy 1.0..1.8, Pango 1.58)\
 [<img alt="Preview with GTK 3 - RTL Main window with menu" src="https://raw.githubusercontent.com/luigifab/human-theme/master/images/thumbs/gtk3-rtl-menu.png" width="200" />](https://raw.githubusercontent.com/luigifab/human-theme/master/images/gtk3-rtl-menu.png)
 [<img alt="Preview with GTK 3 - RTL Main window" src="https://raw.githubusercontent.com/luigifab/human-theme/master/images/thumbs/gtk3-rtl.png" width="200" />](https://raw.githubusercontent.com/luigifab/human-theme/master/images/gtk3-rtl.png)
 
-GTK 4.8..4.24-classic (with or without Adwaita 1.7..1.10, Pango 1.58)\
+GTK 4.8..4.25-classic (with or without Adwaita 1.5..1.10, Pango 1.58)\
 [<img alt="Preview with GTK 4 - Main window" src="https://raw.githubusercontent.com/luigifab/human-theme/master/images/thumbs/gtk4.png" width="200" />](https://raw.githubusercontent.com/luigifab/human-theme/master/images/gtk4.png)
 [<img alt="Preview with GTK 4 - Main window with menu" src="https://raw.githubusercontent.com/luigifab/human-theme/master/images/thumbs/gtk4-menu.png" width="200" />](https://raw.githubusercontent.com/luigifab/human-theme/master/images/gtk4-menu.png)
 [<img alt="Preview with GTK 4 - RTL Main window with menu" src="https://raw.githubusercontent.com/luigifab/human-theme/master/images/thumbs/gtk4-rtl-menu.png" width="200" />](https://raw.githubusercontent.com/luigifab/human-theme/master/images/gtk4-rtl-menu.png)
@@ -70,9 +72,9 @@ Start the server with `broadwayd &` and run `GDK_BACKEND=broadway awf-gtk3`, the
 
 ## Installation
 
-For GTK, it requires **GTK 2.24** or **GTK 3.0+** *(including 3.24)* or **GTK 4.0+** *(including 4.24)*, *GLIB 2.28+*, *libnotify 0.7+*.
+For GTK, it requires **GTK 2.24** or **GTK 3.0+** *(including 3.24)* or **GTK 4.0+** *(including 4.25)*, *GLIB 2.28+*, *libnotify 0.7+*.
 
-For GTK4+Adwaita, it requires **GTK 4.18+** *(including 4.24)*, *Adwaita 1.7+*, *GLIB 2.68+*, *libnotify 0.7+*.
+For GTK4+Adwaita, it requires **GTK 4.14+** *(including 4.25)*, *Adwaita 1.5+*, *GLIB 2.68+*, *libnotify 0.7+*.
 
 For GTK3+Handy, it requires **GTK 3.24+**, *Handy 1.0+*, *GLIB 2.44+*, *libnotify 0.7+*.
 
@@ -212,8 +214,8 @@ ls ~/.themes/yourtheme/qt6/*.qss | entr killall -s SIGHUP awf-qt6
 
 ## Copyright
 
-- Current version: 4.3.0 (01/01/2027)
-- Compatibility: GTK 2.24 / 3.0..3.24 / 4.0..4.24, Qt 4.8 / 5.2..5.15 / 6.0..6.12, Adwaita 1.7..1.10, Handy 1.0..1.8
+- Current version: 4.4.0~nightly20261231
+- Compatibility: GTK 2.24 / 3.0..3.24 / 4.0..4.25, Qt 4.8 / 5.2..5.15 / 6.0..6.12, Adwaita 1.5..1.10, Handy 1.0..1.8
 - Links: [luigifab.fr](https://www.luigifab.fr/gtkqt/awf-extended) - [github.com](https://github.com/luigifab/awf-extended) - [ppa/dpa](https://launchpad.net/~luigifab/+archive/ubuntu/packages)
 
 This program is provided under the terms of the **GNU GPLv3+** license.\

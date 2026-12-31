@@ -1,7 +1,13 @@
+awf-gtk (4.4.0-1) unstable; urgency=low
+
+  * New upstream release
+
+ -- Fabrice Creuzot <code@luigifab.fr>  Wed, 03 Mar 2027 20:00:00 +0000
+
 awf-gtk (4.3.0-1) unstable; urgency=low
 
   * New upstream release
-  * Add awf-qt6 and awf-adw
+  * Add awf-qt6 and awf-adw and awf-hdy
   * debhelper-compat 14 (routine-update)
 
  -- Fabrice Creuzot <code@luigifab.fr>  Fri, 01 Jan 2027 20:00:00 +0000

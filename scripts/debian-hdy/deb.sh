@@ -4,7 +4,7 @@
 
 cd "$(dirname "$0")" || exit 1
 export DH_QUIET=1
-version="4.3.0"
+version="4.4.0"
 engine="hdy"
 
 mkdir -p builder

@@ -1,5 +1,5 @@
 pkgname=awf-gtk2
-pkgver=4.3.0
+pkgver=4.4.0
 pkgrel=1
 pkgdesc='Theme preview application for GTK 2'
 url='https://github.com/luigifab/awf-extended'

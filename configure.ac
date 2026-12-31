@@ -26,7 +26,7 @@
 # OR
 #  --enable-only-qt7
 
-AC_INIT([A widget factory], [4.3.0], [https://github.com/luigifab/awf-extended/issues], [awf-extended], [https://github.com/luigifab/awf-extended])
+AC_INIT([A widget factory], [4.4.0], [https://github.com/luigifab/awf-extended/issues], [awf-extended], [https://github.com/luigifab/awf-extended])
 AC_CONFIG_SRCDIR([src/])
 AM_INIT_AUTOMAKE([foreign])
 AC_PROG_CC
@@ -326,7 +326,7 @@ if test "x$enable_qt4" = "xyes" || test "x$enable_qt5" = "xyes" || test "x$enabl
 fi
 
 # ADW
-PKG_CHECK_MODULES(ADWAITA, libadwaita-1 >= 1.7.0, ADW_SUFFIX=1, ADW_SUFFIX=-1)
+PKG_CHECK_MODULES(ADWAITA, libadwaita-1 >= 1.5.0, ADW_SUFFIX=1, ADW_SUFFIX=-1)
 if test "x$enable_adw" = "xyes"; then
   if test "x$only_adw" = "xyes" && test "x$ADW_SUFFIX" != "x1"; then
     AC_MSG_ERROR([ADWAITA not found (FATAL)])

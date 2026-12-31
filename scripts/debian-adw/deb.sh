@@ -4,7 +4,7 @@
 
 cd "$(dirname "$0")" || exit 1
 export DH_QUIET=1
-version="4.3.0"
+version="4.4.0"
 engine="adw"
 
 mkdir -p builder
@@ -34,7 +34,7 @@ fi
 
 
 # build binary packages for Debian and source packages for Ubuntu
-for serie in experimental tenacious stonking resolute; do
+for serie in experimental tenacious stonking resolute noble; do
 
 	printf "\n\n#################################################################### $serie ## awf-$engine\n\n"
 	if [ $serie = "experimental" ]; then

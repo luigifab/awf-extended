@@ -1,5 +1,5 @@
 Name:          awf-adw
-Version:       4.3.0
+Version:       4.4.0
 Release:       1%{?dist}
 Summary:       Theme preview application for Adwaita
 Summary(fr):   Application d'aperçu de thème pour Adwaita
@@ -14,10 +14,10 @@ BuildRequires: libnotify-devel >= 0.7.0
 BuildRequires: librsvg2-tools
 BuildRequires: gcc
 BuildRequires: gettext
-BuildRequires: gtk4-devel >= 4.18.0
-BuildRequires: libadwaita-devel >= 1.7.0
-Requires:      gtk4 >= 4.18.0
-Requires:      libadwaita >= 1.7.0
+BuildRequires: gtk4-devel >= 4.14.0
+BuildRequires: libadwaita-devel >= 1.5.0
+Requires:      gtk4 >= 4.14.0
+Requires:      libadwaita >= 1.5.0
 Requires:      hicolor-icon-theme
 Requires:      libnotify >= 0.7.0
 
@@ -63,6 +63,9 @@ autoreconf -fi
 
 
 %changelog
+* Wed Mar 03 2027 Fabrice Creuzot <code@luigifab.fr> - 4.4.0-1
+- New upstream release
+
 * Fri Jan 01 2027 Fabrice Creuzot <code@luigifab.fr> - 4.3.0-1
 - Initial Fedora package release (Closes: rhbz#2428546)
 

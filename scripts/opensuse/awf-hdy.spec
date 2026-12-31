@@ -1,5 +1,5 @@
 Name:          awf-hdy
-Version:       4.3.0
+Version:       4.4.0
 Release:       0
 Summary:       Theme preview application for Handy
 Summary(fr):   Application d'aperçu de thème pour Handy
@@ -64,6 +64,9 @@ autoreconf -fi
 
 
 %changelog
+* Wed Mar 03 2027 Fabrice Creuzot <code@luigifab.fr> - 4.4.0-1
+- New upstream release
+
 * Fri Jan 01 2027 Fabrice Creuzot <code@luigifab.fr> - 4.3.0-1
 - Initial openSUSE package release
 
