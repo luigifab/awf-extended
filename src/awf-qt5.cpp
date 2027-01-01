@@ -1,8 +1,8 @@
 /**
  * Forked  M/10/03/2020
- * Updated J/02/07/2026
+ * Updated J/24/12/2026
  *
- * Copyright 2020-2026 | Fabrice Creuzot (luigifab) <code~luigifab~fr>
+ * Copyright 2020-2027 | Fabrice Creuzot (luigifab) <code~luigifab~fr>
  * https://github.com/luigifab/awf-extended
  * https://www.luigifab.fr/gtkqt/awf-extended
  *
@@ -26,13 +26,13 @@
  *
  *
  * Translations update:
- *  https://github.com/qt/qttranslations/blob/v6.11.0/translations/qtbase_fr.ts
+ *  https://github.com/qt/qttranslations/blob/v5.15.2/translations/qtbase_fr.ts
  *  xgettext --keyword=_app -d awf -o src/awf.pot -k_ -s src/awf-*.c*
  *  msgmerge src/po/fr.po src/awf.pot -o src/po/fr.po
- *  msgfmt src/po/fr.po -o src/fr/LC_MESSAGES/awf.mo
+ *  msgfmt src/po/fr.po -o /usr/share/locale/fr/LC_MESSAGES/awf-qt5.mo
  *
  * Tested with build.sh (via VirtualBox 7) with:
- *  Debian Testing 64                  (1536 MB) Qt 5.15/6.10
+ *  Debian Testing 64                  (1536 MB) Qt 5.15/6.11
  *  Fedora Rawhide 64                  (1536 MB) Qt 5.15/6.11
  *  Ubuntu 26.04 Resolute Raccoon 64   (4096 MB) Qt 5.15/6.10
  *  Ubuntu 25.10 Questing Quokka 64    (4096 MB) Qt 5.15/6.9
@@ -42,20 +42,26 @@
  *  Ubuntu 23.10 Mantic Minotaur 64    (3072 MB) Qt 5.15/6.4
  *  Ubuntu 23.04 Lunar Lobster 64      (3072 MB) Qt 5.15/6.4
  *  Ubuntu 22.10 Kinetic Kudu 64       (2176 MB) Qt 5.15/6.3
- *  Windows XP SP3 MinGW/msys          (2048 MB) Qt 5.3
+ *  Windows-XP-SP3 MinGW/msys          (2048 MB) Qt 5.3
+ *
+ * This source file is working with Qt 5.2+
  */
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-#if defined (Q_OS_WIN) || defined (_WIN32)
 #include <functional>
-#include <windows.h>
-#include <QtWin>
-#if QT_VERSION >= QT_VERSION_CHECK(5,14,0)
-#include <QScreen>
-#else
-#include <QDesktopWidget>
-#endif
+#if defined (Q_OS_WIN) || defined (_WIN32)
+	#undef _WIN32_WINNT
+	#undef WINVER
+	#define _WIN32_WINNT 0x0501
+	#define WINVER 0x0501
+	#include <windows.h>
+	#include <QtWin>
+	#if QT_VERSION >= QT_VERSION_CHECK(5,14,0)
+		#include <QScreen>
+	#else
+		#include <QDesktopWidget>
+	#endif
 #endif
 #include <QAction>
 #include <QActionGroup>
@@ -67,8 +73,8 @@
 #include <QColorDialog>
 #include <QComboBox>
 #if QT_VERSION >= QT_VERSION_CHECK(5,2,0)
-#include <QCommandLineOption>
-#include <QCommandLineParser>
+	#include <QCommandLineOption>
+	#include <QCommandLineParser>
 #endif
 #include <QDir>
 #include <QDoubleSpinBox>
@@ -96,8 +102,8 @@
 #include <QPainter>
 #include <QPrintDialog>
 #include <QPrinter>
+#include <QProcess>
 #include <QProgressBar>
-#include <QPropertyAnimation>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSizePolicy>
@@ -119,18 +125,16 @@
 #include <QToolBar>
 #include <QToolButton>
 #include <QTranslator>
+#include <QScrollBar>
 #include <QTreeView>
 #include <QVBoxLayout>
+#include <QVariantAnimation>
 #include <QWidget>
 #include <csignal>
 #include <cstdio>
-#include <cstdlib>
 #include <getopt.h>
-#include <locale.h>
 #include <libintl.h>
-#if defined (Q_OS_UNIX)
-#include <unistd.h>
-#endif
+#include <locale.h>
 #pragma GCC diagnostic pop
 
 #define GETTEXT_PACKAGE "awf-qt5"
@@ -182,29 +186,8 @@
 #define _app(x) QString::fromUtf8(gettext(x)).replace('_', '&')
 #define _qt(y, x) QCoreApplication::translate(y, x)
 
-// global variables
-static bool awf_debug = qEnvironmentVariableIsSet("AWF_DEBUG");
-static bool awf_trace = qEnvironmentVariableIsSet("AWF_TRACE");
-static bool awf_gqss  = false;
-constexpr std::nullptr_t null = nullptr;
-static QStringList list_system_theme;
-static QStringList list_user_theme;
-static QMainWindow *window = null;
-static QDialog *inspector = null;
-static QLineEdit *toolbarentry = null;
-static QProgressBar *progress1 = null, *progress2 = null, *progress3 = null, *progress4 = null, *progress8 = null, *progress9 = null;
-static QSlider *slider1 = null, *slider2 = null, *slider3 = null, *slider4 = null, *slider5 = null, *slider6 = null, *slider7 = null;
-static QTabWidget *notebook1 = null, *notebook2 = null, *notebook3 = null, *notebook4 = null;
-static int current_direction    = 0;
-static QString current_theme    = "auto";
-static QString opt_theme        = "auto";
-static QString opt_screenshot   = "";
-static QString original_style   = "";
-static bool allow_update_values = true;
-static bool must_save_accels    = false;
-
 // gtk_style_context_to_string
-static QString generateTooltipRecursive(QWidget *widget) {
+static QString generate_tooltip_recursive(QWidget *widget) {
 
 	if (!widget)
 		return "";
@@ -232,17 +215,18 @@ static QString generateTooltipRecursive(QWidget *widget) {
 
 	for (QObject *child : widget->children()) {
 		if (QWidget *childWidget = qobject_cast<QWidget*>(child))
-			tooltip += "\n  " + generateTooltipRecursive(childWidget).replace("\n", "\n  ");
+			tooltip += "\n  " + generate_tooltip_recursive(childWidget).replace("\n", "\n  ");
 	}
 
 	return tooltip;
 }
 
+// overload
 class AwfHBox : public QHBoxLayout {
 public:
 	using QHBoxLayout::QHBoxLayout;
 	void addWidget(QWidget *widget) {
-		widget->setToolTip(generateTooltipRecursive(widget));
+		widget->setToolTip(generate_tooltip_recursive(widget));
 		QHBoxLayout::addWidget(widget);
 	}
 };
@@ -251,7 +235,7 @@ class AwfVBox : public QVBoxLayout {
 public:
 	using QVBoxLayout::QVBoxLayout;
 	void addWidget(QWidget *widget) {
-		widget->setToolTip(generateTooltipRecursive(widget));
+		widget->setToolTip(generate_tooltip_recursive(widget));
 		QVBoxLayout::addWidget(widget);
 	}
 };
@@ -260,7 +244,7 @@ class AwfToolBar : public QToolBar {
 public:
 	using QToolBar::QToolBar;
 	QAction* addWidget(QWidget *widget) {
-		widget->setToolTip(generateTooltipRecursive(widget));
+		widget->setToolTip(generate_tooltip_recursive(widget));
 		return QToolBar::addWidget(widget);
 	}
 
@@ -276,22 +260,51 @@ protected:
 	}
 };
 
+static inline bool envVarIsSet(const char *name) {
+	return !qgetenv(name).isNull() && (QString::fromLocal8Bit(qgetenv(name)) != "0");
+}
+
+// global variables
+static bool awf_debug = envVarIsSet("AWF_DEBUG");
+static bool awf_trace = envVarIsSet("AWF_TRACE");
+static bool awf_sheet = false;
+static bool awf_gqss  = false;
+static bool awf_gqss2 = false;
+constexpr std::nullptr_t null = nullptr;
+static QStringList list_system_theme, list_user_theme;
+static QMainWindow *window = null;
+static QDialog *inspector  = null;
+static QLineEdit *toolbarentry  = null;
+static QTreeView *treescroll    = null;
+static QProgressBar *progress1  = null, *progress2 = null, *progress3 = null, *progress4 = null, *progress8 = null, *progress9 = null;
+static QSlider *slider1 = null, *slider2 = null, *slider3 = null, *slider4 = null, *slider5 = null, *slider6 = null, *slider7 = null;
+static QTabWidget *notebook1    = null, *notebook2 = null, *notebook3 = null, *notebook4 = null;
+static int current_direction    = 0;
+static QString current_theme    = "auto";
+static QString opt_theme        = "auto";
+static QString opt_screenshot   = "";
+static QString original_sheet   = "";
+static bool allow_update_values = true;
+static bool must_save_accels    = false;
+static volatile std::sig_atomic_t awf_sighup = 0;
+
 // global functions
 static QIcon get_icon(QString name);
-static void awf_load_theme(QStringList& themes, QString directory);
+static void awf_load_themes(QStringList& themes, QString directory);
 static void update_text_direction(int direction);
 static void update_theme(QString newTheme);
 static void update_statusbar(QString message);
 static void update_values(QAbstractSlider *range);
 static void update_widgets();
+static void update_notebooks();
 static void display_notification();
-static bool findAndCheckMenu(QList<QAction*> actions, QString search);
+static bool find_and_check_menu(QList<QAction*> actions, QString search);
 static void on_sighup(int signum);
 static bool take_screenshot();
 static void create_window();
 static void create_widgets(AwfVBox *root);
 static void create_toolbar(AwfToolBar *toolbar);
-static void create_combos_entries(AwfVBox *root);
+static void create_entries(AwfVBox *root);
 static void create_spinbuttons(AwfHBox *root);
 static void create_checkbuttons(AwfVBox *root);
 static void create_radiobuttons(AwfVBox *root);
@@ -308,6 +321,7 @@ static void create_sliders(QTabWidget *notebook, QString text, QSlider::TickPosi
 static QSlider* create_horizontal_slider(int value, bool draw, bool inverted, QSlider::TickPosition position);
 static QSlider* create_vertical_slider(int value, bool draw, bool inverted, QSlider::TickPosition position);
 static void create_traditional_menubar(QMenuBar *root);
+static void create_menu_themes(QMenu *menu, QStringList list, QActionGroup *group, bool system);
 static void accels_load();
 static bool accels_change(QObject *obj, QEvent *event);
 static void accels_save();
@@ -323,7 +337,24 @@ static void dialog_about();
 static void dialog_inspector();
 static void dialog_calendar();
 static void dialog_sliders();
+static void show_dialog(QWidget *content);
 
+
+// globalqss v1 (environment variables) or v2 (qApp properties)
+static bool gqss_isset(const char *name) {
+	return awf_gqss2 ? qApp->property(name).toBool() : envVarIsSet(name);
+}
+
+static QString gqss_get(const char *name) {
+	return awf_gqss2 ? qApp->property(name).toString() : QString::fromUtf8(qgetenv(name));
+}
+
+static void gqss_set(const char *name, QString value) {
+	if (awf_gqss2)
+		qApp->setProperty(name, value);
+	else
+		qputenv(name, value.toUtf8());
+}
 
 // other
 
@@ -333,19 +364,25 @@ class AwfMainWindow : public QMainWindow {
 public:
 	bool eventFilter(QObject *obj, QEvent *event) override {
 		// disable statusbar update on menubar hover
-		if (event->type() == QEvent::StatusTip)
+		if (event->type() == QEvent::StatusTip) {
 			return true;
+		}
+		// SIGHUP received
+		if ((event->type() == QEvent::Timer) && awf_sighup) {
+			awf_sighup = 0;
+			on_sighup(0);
+		}
 		return QMainWindow::eventFilter(obj, event);
 	}
 
 protected:
 	void changeEvent(QEvent *e) override {
 		// check current theme in menus on desktop theme change from globalqss style plugin
-		if (qEnvironmentVariableIsSet("GQSS_SIGNAL") && (e->type() == QEvent::StyleChange)) {
-			QString newTheme = QString::fromUtf8(qgetenv("GQSS_THEME"));
+		if (gqss_isset("GQSS_SIGNAL") && (e->type() == QEvent::StyleChange)) {
+			QString newTheme = gqss_get("GQSS_THEME");
 			if (awf_debug)
 				printf("\033[33m[debug]\033[00m SIGNAL_theme_update: %s\n", newTheme.toUtf8().constData());
-			findAndCheckMenu(menuBar()->actions().mid(1), newTheme);
+			find_and_check_menu(menuBar()->actions().mid(1), newTheme);
 		}
 		QMainWindow::changeEvent(e);
 	}
@@ -361,8 +398,7 @@ class AwfTreeView : public QTreeView {
 	QColor m_color;
 	QColor m_altColor;
 
-	// to have the same display as awf-gtk - alternateSortedColumnColor does not work
-	// AwfTreeView { qproperty-sortedColumnColor:#EEE;  qproperty-alternateSortedColumnColor:#DDD; }
+	// AwfTreeView { qproperty-sortedColumnColor:#EEE; qproperty-alternateSortedColumnColor:#DDD; }
 protected:
 	void drawRow(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override {
 		if (m_color.isValid() && m_altColor.isValid() && (m_sortedColumn >= 0)) {
@@ -385,32 +421,31 @@ public:
 	void setSortedColumnColor(QColor color) { m_color = color; }
 	void setAlternateSortedColumnColor(QColor color) { m_altColor = color; }
 
-	// to have the same display as awf-gtk
 	// AwfTreeView { qproperty-columnWidths:"10,20..." }
 	QString getColumnWidths() {
 		QStringList list;
-		for (int i = 0; i < 11; ++i)
-			list << QString::number(columnWidth(i));
+		for (int idx = 0; idx < 11; ++idx)
+			list << QString::number(columnWidth(idx));
 		return list.join(",");
 	}
 
 	void setColumnWidths(QString widths) {
 		#if QT_VERSION >= QT_VERSION_CHECK(5,14,0)
-			QTimer::singleShot(0, this, [this, widths]() { // QTimer mainly for Qt 6.6/6.9
+			QTimer::singleShot(0, this, [this, widths]() { // QTimer to be sure to override resizeColumnToContents (mainly for 6.6)
 				QStringList list = widths.split(",", Qt::SkipEmptyParts);
-				for (int i = 0; i < list.size() && i < 11; ++i)
-					setColumnWidth(i, list[i].trimmed().toInt());
+				for (int idx = 0; idx < list.size() && idx < 11; ++idx)
+					setColumnWidth(idx, list[idx].trimmed().toInt());
 			});
 		#elif QT_VERSION >= QT_VERSION_CHECK(5,4,0)
-			QTimer::singleShot(0, this, [this, widths]() { // QTimer mainly for Qt 6.6/6.9
+			QTimer::singleShot(0, this, [this, widths]() { // QTimer to be sure to override resizeColumnToContents (mainly for 6.6)
 				QStringList list = widths.split(",", QString::SkipEmptyParts);
-				for (int i = 0; i < list.size() && i < 11; ++i)
-					setColumnWidth(i, list[i].trimmed().toInt());
+				for (int idx = 0; idx < list.size() && idx < 11; ++idx)
+					setColumnWidth(idx, list[idx].trimmed().toInt());
 			});
 		#else
 			QStringList list = widths.split(",", QString::SkipEmptyParts);
-			for (int i = 0; i < list.size() && i < 11; ++i)
-				setColumnWidth(i, list[i].trimmed().toInt());
+			for (int idx = 0; idx < list.size() && idx < 11; ++idx)
+				setColumnWidth(idx, list[idx].trimmed().toInt());
 		#endif
 	}
 };
@@ -511,46 +546,89 @@ public:
 
 int main(int argc, char **argv) {
 
+	bool nodisplay = false;
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m main()\n");
 
+	#if defined (Q_OS_WIN) || defined (_WIN32)
+		// enable console on Windows
+		if ((awf_debug || awf_trace || (argc > 1)) && AttachConsole(ATTACH_PARENT_PROCESS)) {
+			SetConsoleOutputCP(CP_UTF8);
+			if (GetFileType(GetStdHandle(STD_OUTPUT_HANDLE)) == FILE_TYPE_UNKNOWN)
+				freopen("CONOUT$", "w", stdout);
+			if (GetFileType(GetStdHandle(STD_ERROR_HANDLE)) == FILE_TYPE_UNKNOWN)
+				freopen("CONOUT$", "w", stderr);
+		}
+
+		// enable ANSI/VT colors on Windows
+		#ifndef ENABLE_VIRTUAL_TERMINAL_PROCESSING
+		#define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004
+		#endif
+		HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+		DWORD mode = 0;
+		if ((hOut != INVALID_HANDLE_VALUE) && GetConsoleMode(hOut, &mode))
+			SetConsoleMode(hOut, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+	#else
+		if (qgetenv("DISPLAY").isEmpty() && qgetenv("WAYLAND_DISPLAY").isEmpty() && qgetenv("QT_QPA_PLATFORM").isEmpty()) {
+			qputenv("QT_QPA_PLATFORM", "offscreen");
+			nodisplay = true;
+		}
+	#endif
+
 	int opt = 0, status = 0;
 	QApplication app(argc, argv);
-	awf_gqss = qEnvironmentVariableIsSet("GQSS_SET");
+	QString appDir = QCoreApplication::applicationDirPath();
+	awf_gqss2 = qApp->property("GQSS_SET").toBool();
+	awf_gqss = awf_gqss2 || envVarIsSet("GQSS_SET");
 
 	if (awf_gqss) {
 
+		QString userDir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+
 		// load available system themes (/usr/local/share/themes && /usr/share/themes)
-		for (QString dir : QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation))
-			awf_load_theme(list_system_theme, QDir(dir).filePath("themes"));
+		for (QString dir : QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation)) {
+			if (dir != userDir)
+				awf_load_themes(list_system_theme, QDir(dir).filePath("themes"));
+		}
+
+		#if defined (Q_OS_WIN) || defined (_WIN32)
+			// from /ucrt64/bin/ to /ucrt64/share/themes
+			awf_load_themes(list_system_theme, QDir::cleanPath(QDir(appDir).filePath("../share/themes")));
+		#endif
+
 		list_system_theme.sort(Qt::CaseInsensitive);
 		list_system_theme.push_front("None");
 
-		// load available user themes (HOME/.local/share/themes && HOME/.themes)
-		awf_load_theme(list_user_theme, QDir(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)).filePath("themes"));
-		awf_load_theme(list_user_theme, QDir(QDir::homePath()).filePath(".themes"));
+		// load available user themes (<home>/.local/share/themes && <home>/.themes)
+		awf_load_themes(list_user_theme, QDir(userDir).filePath("themes"));
+		awf_load_themes(list_user_theme, QDir::home().filePath(".themes"));
 		list_user_theme.sort(Qt::CaseInsensitive);
 	}
 
-	// locale
-	QString appDir = QCoreApplication::applicationDirPath();
+	// qt locale
 	QLocale::setDefault(QLocale::system());
+	QString transDir1 = QLibraryInfo::location(QLibraryInfo::TranslationsPath),
+	        transDir2 = QDir(appDir).filePath("translations"),
+	        lang = QLocale::system().name();
 
 	QTranslator *qtTr = new QTranslator(qApp);
-	if (qtTr->load("qt_" + QLocale::system().name(), QLibraryInfo::location(QLibraryInfo::TranslationsPath)))
+	if (qtTr->load("qt_" + lang, transDir1))
 		qApp->installTranslator(qtTr);
-	else if (qtTr->load("qt_" + QLocale::system().name(), appDir + "/translations"))
+	else if (qtTr->load("qt_" + lang, transDir2))
 		qApp->installTranslator(qtTr);
 
 	QTranslator *qtBaseTr = new QTranslator(qApp);
-	if (qtBaseTr->load("qtbase_" + QLocale::system().name(), QLibraryInfo::location(QLibraryInfo::TranslationsPath)))
+	if (qtBaseTr->load("qtbase_" + lang, transDir1))
 		qApp->installTranslator(qtBaseTr);
-	else if (qtBaseTr->load("qtbase_" + QLocale::system().name(), appDir + "/translations"))
+	else if (qtBaseTr->load("qtbase_" + lang, transDir2))
 		qApp->installTranslator(qtBaseTr);
 
+	// awf locale
 	setlocale(LC_ALL, "");
 	#if defined (Q_OS_WIN) || defined (_WIN32)
-		bindtextdomain(GETTEXT_PACKAGE, (appDir + "/share/locale").toLocal8Bit().constData());
+		bindtextdomain(GETTEXT_PACKAGE, (QDir(appDir).filePath("share/locale")).toLocal8Bit().constData());
+	#else
+		bindtextdomain(GETTEXT_PACKAGE, LOCALEDIR);
 	#endif
 	bind_textdomain_codeset(GETTEXT_PACKAGE, "UTF-8");
 	textdomain(GETTEXT_PACKAGE);
@@ -568,7 +646,7 @@ int main(int argc, char **argv) {
 	};
 
 	QString cppVersion;
-	while ((opt = getopt_long(argc, argv, "hvlt:s:xyz", options, null)) != -1) {
+	while ((opt = getopt_long(argc, argv, "hvlt:s:", options, null)) != -1) {
 		switch (opt) {
 			// --version -v
 			case 'v':
@@ -576,15 +654,20 @@ int main(int argc, char **argv) {
 				return status;
 			// --list -l
 			case 'l':
-				for (QString theme : list_system_theme)
+				for (QString theme : list_system_theme) {
+					if (!list_user_theme.contains(theme))
+						printf("%s\n", theme.toUtf8().constData());
+				}
+				for (QString theme : list_user_theme) {
 					printf("%s\n", theme.toUtf8().constData());
-				for (QString theme : list_user_theme)
-					printf("%s\n", theme.toUtf8().constData());
+				}
 				return status;
 			// --theme <theme> -t <theme>
 			case 't':
 				if (list_system_theme.contains(optarg) || list_user_theme.contains(optarg))
 					opt_theme = optarg;
+				else
+					printf("\033[1;31m[warn]\033[00m unknown theme: %s\n", optarg);
 				break;
 			// --screenshot <filename> -s <filename>
 			case 's':
@@ -609,21 +692,26 @@ int main(int argc, char **argv) {
 					case 201703L: cppVersion = "C++17";  break;
 					case 202002L: cppVersion = "C++20";  break;
 					case 202302L: cppVersion = "C++23";  break;
-					default:      cppVersion = "C++ (" + QString::number(__cplusplus) + ")"; break;
+					default:      cppVersion = "C++" + QString::number(__cplusplus); break;
 				}
-				printf("%s\n\n  %s %s\n  %s %s\n  %s %s\n  %s %s\n  %s %s\n  %s %s\n\n%s\n%s\n",
-					qPrintable(QString(_app("A widget factory - Qt %1.%2")).arg(QT_VERSION_MAJOR).arg(QT_VERSION_MINOR)),
-					"-v            ", qPrintable(_app("Show version number.")),
-					"-l            ", qPrintable(_app("List available themes.")),
-					"-t <theme>    ", qPrintable(_app("Run with the specified theme.")),
-					"-s <filename> ", qPrintable(QString(_app("Run and save a screenshot on %1 (PNG).")).arg("SIGHUP")),
-					"--ltr         ", qPrintable(_app("Run with text from left to right (Left-To-Right).")),
-					"--rtl         ", qPrintable(_app("Run with text from right to left (Right-To-Left).")),
-					qPrintable(QString(_app("compiled in %1 with qt %2.%3.%4")).arg(cppVersion).arg(QT_VERSION_MAJOR).arg(QT_VERSION_MINOR).arg(QT_VERSION_PATCH)),
-					qPrintable(QString(_app(" started with qt %1")).arg(qVersion())));
-				return status;
+				QString help = QString("%1\n\n  %2 %3\n  %4 %5\n  %6 %7\n  %8 %9\n  %10 %11\n  %12 %13\n\n%14\n%15\n")
+					.arg(QString(_app("A widget factory - Qt %1.%2")).arg(QT_VERSION_MAJOR).arg(QT_VERSION_MINOR))
+					.arg("-v            ").arg(_app("Show version number."))
+					.arg("-l            ").arg(_app("List available themes."))
+					.arg("-t <theme>    ").arg(_app("Run with the specified theme."))
+					.arg("-s <filename> ").arg(QString(_app("Run and save a screenshot on %1 (PNG).")).arg("SIGHUP"))
+					.arg("--ltr         ").arg(_app("Run with text from left to right (Left-To-Right)."))
+					.arg("--rtl         ").arg(_app("Run with text from right to left (Right-To-Left)."))
+					.arg(QString(_app("compiled in %1 with: qt %2.%3.%4")).arg(cppVersion).arg(QT_VERSION_MAJOR).arg(QT_VERSION_MINOR).arg(QT_VERSION_PATCH))
+					.arg(QString(_app(" started with: qt %1")).arg(qVersion()));
+				QByteArray helpUtf8 = help.toUtf8();
+				fwrite(helpUtf8.constData(), 1, helpUtf8.size(), stdout);
+				return (opt == '?') ? 1 : status;
 		}
 	}
+
+	if (nodisplay)
+		qFatal("Could not connect to display");
 
 	// --rtl via -reverse/--reverse
 	if ((current_direction == 0) && (qApp->layoutDirection() == Qt::RightToLeft))
@@ -638,8 +726,8 @@ int main(int argc, char **argv) {
 		parser.addOption(QCommandLineOption(QStringList() << "l" << "list", _app("List available themes.")));
 		parser.addOption(QCommandLineOption(QStringList() << "t" << "theme", _app("Run with the specified theme."), "theme"));
 		parser.addOption(QCommandLineOption(QStringList() << "s" << "screenshot", QString(_app("Run and save a screenshot on %1 (PNG).").arg("SIGHUP")), "filename"));
-		parser.addOption(QCommandLineOption(QStringList() << "y" << "ltr", _app("Run with text from left to right (Left-To-Right).")));
-		parser.addOption(QCommandLineOption(QStringList() << "z" << "rtl", _app("Run with text from right to left (Right-To-Left).")));
+		parser.addOption(QCommandLineOption(QStringList() << "ltr", _app("Run with text from left to right (Left-To-Right).")));
+		parser.addOption(QCommandLineOption(QStringList() << "rtl", _app("Run with text from right to left (Right-To-Left).")));
 		parser.process(app);
 	#endif
 
@@ -668,10 +756,10 @@ static QIcon get_icon(QString name) {
 	return icon;
 }
 
-static void awf_load_theme(QStringList& themes, QString directory) {
+static void awf_load_themes(QStringList& themes, QString directory) {
 
 	if (awf_trace)
-		printf("\033[36m[trace]\033[00m awf_load_theme(%s)\n", directory.toUtf8().constData());
+		printf("\033[36m[trace]\033[00m awf_load_themes(%s)\n", directory.toUtf8().constData());
 
 	QDir dir(directory);
 	if (dir.exists()) {
@@ -681,13 +769,13 @@ static void awf_load_theme(QStringList& themes, QString directory) {
 
 		QStringList entries = dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
 		for (QString theme : entries) {
-			if (QDir(QDir(dir.filePath(theme)).filePath("qt5")).exists())
+			if (!themes.contains(theme) && QFileInfo(dir.filePath(theme + "/qt" + QString::number(QT_VERSION_MAJOR) + "/qt.qss")).isFile())
 				themes.append(theme);
 		}
 	}
 }
 
-static void update_text_direction(int direction) { // ok
+static void update_text_direction(int direction) {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m update_text_direction()\n");
@@ -699,18 +787,24 @@ static void update_text_direction(int direction) { // ok
 		qApp->setLayoutDirection(Qt::LeftToRight);
 		update_theme("refresh");
 	}
-	else if ((direction == 2) && (qApp->layoutDirection() != Qt::RightToLeft) || (direction == 3)) {
+	else if ((direction == 3) || ((direction == 2) && (qApp->layoutDirection() != Qt::RightToLeft))) {
 		current_direction = 2;
 		notebook3->setTabPosition(QTabWidget::East);
 		notebook4->setTabPosition(QTabWidget::West);
 		qApp->setLayoutDirection(Qt::RightToLeft);
 		update_theme("refresh");
 	}
+
+	// reset treeview scroll
+	if (treescroll) {
+		treescroll->scrollToTop();
+		treescroll->horizontalScrollBar()->setValue(0);
+	}
 }
 
-static void update_theme(QString newTheme) { // ok
+static void update_theme(QString newTheme) {
 
-	if (awf_gqss) {
+	if (awf_gqss || awf_sheet) {
 
 		if (awf_trace)
 			printf("\033[36m[trace]\033[00m update_theme(%s)*\n", newTheme.toUtf8().constData());
@@ -719,10 +813,19 @@ static void update_theme(QString newTheme) { // ok
 
 		if (newTheme == "refresh") {
 
-			qputenv("GQSS_RELOAD", "yes");
-			QApplication::style()->polish(qApp);
+			if (awf_gqss) {
+				gqss_set("GQSS_RELOAD", "yes");
+				QApplication::style()->polish(qApp);
+			}
+			else if (current_theme == "-stylesheet") {
+				qApp->setStyleSheet(original_sheet);
+			}
+
+			update_notebooks();
+			window->setMinimumHeight(0);
+			window->setMinimumWidth(0);
 			QApplication::processEvents();
-			window->adjustSize();
+			window->resize(window->minimumSizeHint());
 
 			if (!opt_screenshot.isEmpty()) {
 				if (take_screenshot())
@@ -739,8 +842,8 @@ static void update_theme(QString newTheme) { // ok
 		}
 		else if (newTheme == "auto") {
 
-			current_theme = QString::fromUtf8(qgetenv("GQSS_THEME"));
-			window->adjustSize();
+			current_theme = gqss_get("GQSS_THEME");
+			window->resize(window->minimumSizeHint());
 
 			if (awf_debug)
 				printf("\033[33m[debug]\033[00m update_theme_after2: %s\n", current_theme.toUtf8().constData());
@@ -749,25 +852,39 @@ static void update_theme(QString newTheme) { // ok
 
 			current_theme = newTheme;
 
-			qputenv("GQSS_RELOAD", "yes");
-			qputenv("GQSS_THEME", newTheme.toUtf8());
-			if (!qEnvironmentVariableIsSet("GQSS_SIGNAL")) { // useless for changeEvent (notify_updated_gtktheme)
-				QApplication::style()->polish(qApp);
-				QApplication::processEvents();
+			if (awf_gqss) {
+				gqss_set("GQSS_THEME", newTheme);
+				if (!gqss_isset("GQSS_SIGNAL")) { // useless for changeEvent (notify_updated_gtktheme)
+					gqss_set("GQSS_RELOAD", "yes");
+					QApplication::style()->polish(qApp);
+					QApplication::processEvents();
+				}
+			}
+			else {
+				// apply None theme or restore -stylesheet theme
+				qApp->setStyleSheet((current_theme == "None") ? "" : original_sheet);
 			}
 
-			window->adjustSize();
+			if (notebook1)
+				update_notebooks();
+
+			window->setMinimumHeight(0);
+			window->setMinimumWidth(0);
+			QApplication::processEvents();
+			window->resize(window->minimumSizeHint());
+
 			update_statusbar(_app("Theme %1 loaded.").arg(current_theme));
 
 			if (awf_debug)
 				printf("\033[33m[debug]\033[00m update_theme_after3: %s\n", current_theme.toUtf8().constData());
 		}
-
-		original_style = "!^!";
+	}
+	else if ((newTheme == "refresh") && !opt_screenshot.isEmpty()) {
+		take_screenshot();
 	}
 }
 
-static void update_statusbar(QString message) { // ok
+static void update_statusbar(QString message) {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m update_statusbar(%s)\n", message.toUtf8().constData());
@@ -778,7 +895,7 @@ static void update_statusbar(QString message) { // ok
 		statusbar->showMessage(QTime::currentTime().toString("HH:mm:ss") + " - " + message, 0);
 
 		QVariantAnimation *anim = new QVariantAnimation(statusbar);
-		anim->setStartValue(QColor(255,255,0,255)); // yellow
+		anim->setStartValue(QColor(QStringLiteral("#" AWF_COLOR)));
 		anim->setEndValue(window->palette().color(QPalette::Window));
 		anim->setDuration(1000);
 		QObject::connect(anim, &QVariantAnimation::valueChanged, [statusbar](const QVariant &value) {
@@ -792,7 +909,7 @@ static void update_statusbar(QString message) { // ok
 	}
 }
 
-static void update_values(QAbstractSlider *range) { // ok
+static void update_values(QAbstractSlider *range) {
 
 	if (allow_update_values) {
 
@@ -832,17 +949,18 @@ static void update_values(QAbstractSlider *range) { // ok
 	}
 }
 
-static void update_widgets() { // ok
+static void update_widgets() {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m update_widgets()\n");
 
-	// function called when user click on [+] toolbar button
-	// when toggle = true, the [+] toolbar button is NOT checked
-	int width1, width2, height1, height2;
+	window->setUpdatesEnabled(false);
+
+	// function called when the user clicks on [+] or [-] toolbar buttons
+	// the button state is already changed, toggle = true when the [+] toolbar button is checked
 	bool toggle = notebook1->tabBar()->usesScrollButtons();
 
-	// show progressbar in toolbar and statusbar when [+] toolbar button is NOT checked
+	// show progressbar and entry in toolbar and progressbar in statusbar when [+] toolbar button is NOT checked
 	if (toggle) {
 		qobject_cast<QAction*>(progress8->property("action").value<QObject*>())->setVisible(false);
 		progress9->setVisible(false);
@@ -896,34 +1014,48 @@ static void update_widgets() { // ok
 	progress9->updateGeometry();
 
 	// scrollable or not
+	notebook1->tabBar()->setUsesScrollButtons(!toggle);
+	notebook2->tabBar()->setUsesScrollButtons(!toggle);
+	notebook3->tabBar()->setUsesScrollButtons(!toggle);
+	notebook4->tabBar()->setUsesScrollButtons(!toggle);
+
+	update_notebooks();
+	window->setMinimumHeight(0);
+	window->setMinimumWidth(0);
+	QApplication::processEvents();
+	window->resize(window->minimumSizeHint());
+
+	window->setUpdatesEnabled(true);
+}
+
+static void update_notebooks() {
+
+	if (awf_trace)
+		printf("\033[36m[trace]\033[00m update_notebooks()\n");
+
+	// auto width and height for notebooks
+	bool toggle = notebook1->tabBar()->usesScrollButtons();
+	int width1, width2, height1, height2;
+
 	if (toggle) {
-		notebook1->tabBar()->setUsesScrollButtons(false);
-		notebook2->tabBar()->setUsesScrollButtons(false);
-		notebook3->tabBar()->setUsesScrollButtons(false);
-		notebook4->tabBar()->setUsesScrollButtons(false);
+		notebook1->setMinimumWidth(width1 = notebook1->tabBar()->sizeHint().width() / 2);
+		notebook2->setMinimumWidth(width2 = notebook2->tabBar()->sizeHint().width() / 2);
+		notebook3->setMinimumHeight(height1 = notebook3->tabBar()->sizeHint().height() / 2);
+		notebook4->setMinimumHeight(height2 = notebook4->tabBar()->sizeHint().height() / 2);
+	}
+	else {
 		notebook1->setMinimumWidth(width1 = notebook1->tabBar()->sizeHint().width());
 		notebook2->setMinimumWidth(width2 = notebook2->tabBar()->sizeHint().width());
 		notebook3->setMinimumHeight(height1 = notebook3->tabBar()->sizeHint().height());
 		notebook4->setMinimumHeight(height2 = notebook4->tabBar()->sizeHint().height());
 	}
-	else {
-		notebook1->setMinimumWidth(width1 = notebook1->tabBar()->sizeHint().width() / 2);
-		notebook2->setMinimumWidth(width2 = notebook2->tabBar()->sizeHint().width() / 2);
-		notebook3->setMinimumHeight(height1 = notebook3->tabBar()->sizeHint().height() / 2);
-		notebook4->setMinimumHeight(height2 = notebook4->tabBar()->sizeHint().height() / 2);
-		notebook1->tabBar()->setUsesScrollButtons(true);
-		notebook2->tabBar()->setUsesScrollButtons(true);
-		notebook3->tabBar()->setUsesScrollButtons(true);
-		notebook4->tabBar()->setUsesScrollButtons(true);
-	}
 
-	// auto width and height @todo
 	notebook1->updateGeometry();
 	notebook2->updateGeometry();
 	notebook3->updateGeometry();
 	notebook4->updateGeometry();
 
-	QSplitter *hpane, *vpane;
+	QSplitter *hpane = null, *vpane = null;
 	QWidget *widget = notebook1->parentWidget();
 	while (widget) {
 		hpane = qobject_cast<QSplitter *>(widget);
@@ -943,37 +1075,37 @@ static void update_widgets() { // ok
 	}
 	QList<int> sizes = vpane->sizes();
 	sizes[1] = qMax(height1, height2);
+	if (sizes[0] == 0) // RTL height fix
+		sizes[0] = vpane->height() - sizes[1];
 	vpane->setSizes(sizes);
 	vpane->updateGeometry();
-
-	window->setMinimumHeight(0);
-	window->setMinimumWidth(0);
-	window->adjustSize();
 }
 
-static void display_notification() { // ok
+static void display_notification() {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m display_notification()\n");
 
 	#if defined (Q_OS_UNIX)
-		signal(SIGCHLD, SIG_IGN);
-		if (fork() == 0) {
-			execlp("notify-send", "notify-send", "-i", "dialog-information", "-t", "50000", "--action", _qt("QShortcut", "Close").toUtf8().constData(), GETTEXT_PACKAGE, _app("A widget factory is a theme preview application for GTK and Qt. It displays the various widget types in a single window allowing to see the visual effect of the applied theme.").toUtf8().constData(), null);
-			_exit(1);
-		}
+		QProcess::startDetached("notify-send", QStringList()
+			<< "-i" << "dialog-information"
+			<< "-t" << "50000"
+			<< "--action" << _qt("QShortcut", "Close")
+			<< "--action" << ("close=" + _qt("QShortcut", "Close"))
+			<< GETTEXT_PACKAGE
+			<< _app("A widget factory is a theme preview application for GTK and Qt. It displays the various widget types in a single window allowing to see the visual effect of the applied theme."));
 	#endif
 }
 
-static bool findAndCheckMenu(QList<QAction*> actions, QString search) { // ok
+static bool find_and_check_menu(QList<QAction*> actions, QString search) {
 
 	if (awf_trace)
-		printf("\033[36m[trace]\033[00m findAndCheckMenu()\n");
+		printf("\033[36m[trace]\033[00m find_and_check_menu()\n");
 
 	for (QAction *action : actions) {
 		if (action->menu()) {
 			// process submenu
-			if (findAndCheckMenu(action->menu()->actions(), search))
+			if (find_and_check_menu(action->menu()->actions(), search))
 				return true;
 		}
 		else if (action->isEnabled() && (action->text() == search)) {
@@ -986,7 +1118,7 @@ static bool findAndCheckMenu(QList<QAction*> actions, QString search) { // ok
 	return false;
 }
 
-static void on_sighup(int signum) { // ok
+static void on_sighup(int signum) {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m on_sighup()\n");
@@ -1000,13 +1132,17 @@ static void on_sighup(int signum) { // ok
 	#endif
 }
 
-static bool take_screenshot() { // ok (without window borders)
+static bool take_screenshot() { // without window borders
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m take_screenshot()\n");
 
 	QPixmap pixmap = window->grab();
-	return pixmap.save(opt_screenshot, "PNG", 0); // 0 = 9
+	bool result = pixmap.save(opt_screenshot, "PNG", 0); // 0 = 9
+	if (!result)
+		printf("\033[1;31m[error]\033[00m screenshot error: save width=%d height=%d\n", pixmap.width(), pixmap.height());
+
+	return result;
 }
 
 
@@ -1022,6 +1158,7 @@ static void create_window() {
 	window = new AwfMainWindow;
 	window->setWindowTitle(_app("A widget factory - Qt %1.%2").arg(QT_VERSION_MAJOR).arg(QT_VERSION_MINOR));
 	window->setObjectName("AwfMainWindow");
+	window->setProperty("class", QString("qt-%1%2").arg(QT_VERSION_MAJOR).arg(QT_VERSION_MINOR));
 	window->installEventFilter(window);
 
 	#if defined (Q_OS_UNIX)
@@ -1029,15 +1166,30 @@ static void create_window() {
 		window->setWindowIcon(QIcon::fromTheme(GETTEXT_PACKAGE));
 	#elif (defined (Q_OS_WIN) || defined (_WIN32)) && (QT_VERSION >= QT_VERSION_CHECK(5,2,0))
 		HICON hIcon = (HICON) LoadImage(GetModuleHandle(nullptr), "IDI_ICON1", IMAGE_ICON, 48, 48, LR_DEFAULTSIZE);
-		QIcon icon = QIcon(QtWin::fromHICON(hIcon));
-		QApplication::setWindowIcon(icon);
-		window->setWindowIcon(icon);
-		DestroyIcon(hIcon);
+		if (hIcon) {
+			QIcon icon = QIcon(QtWin::fromHICON(hIcon));
+			QApplication::setWindowIcon(icon);
+			window->setWindowIcon(icon);
+			DestroyIcon(hIcon);
+		}
 	#endif
 
 	// theme auto or from command line
+	QString qssSheet = qApp->styleSheet();
+	if (qssSheet.startsWith("file:///")) {
+		QString qssFile = qssSheet.mid(8);
+		QFileInfo f(qssFile);
+		if (f.isFile() && f.isReadable()) {
+			awf_sheet = true;
+			current_theme  = "-stylesheet";
+			original_sheet = qssSheet;
+			if (!awf_gqss)
+				list_system_theme.push_front("None");
+		}
+	}
+
 	if (awf_gqss)
-		update_theme((current_theme == opt_theme) ? current_theme : opt_theme);
+		update_theme(opt_theme);
 
 	if (current_direction == 0)
 		current_direction = (qApp->layoutDirection() == Qt::LeftToRight) ? 1 : 2;
@@ -1062,11 +1214,12 @@ static void create_window() {
 	create_toolbar(toolbar);
 	window->addToolBar(toolbar);
 
-	update_statusbar(_app("Theme %1 loaded.").arg(current_theme));
+	QString theme = (current_theme == "auto") ? qApp->style()->objectName() : current_theme;
+	update_statusbar(_app("Theme %1 loaded.").arg(theme.replace(0, 1, theme.left(1).toUpper())));
 	progress9 = new QProgressBar;
 	progress9->setMaximumWidth(140);
 	progress9->setFixedHeight(16);
-	progress9->setAttribute(Qt::WA_StyledBackground, true); // @todo not working
+	progress9->setAttribute(Qt::WA_StyledBackground, true);
 	progress9->setVisible(false);
 	window->statusBar()->addPermanentWidget(progress9);
 
@@ -1078,12 +1231,13 @@ static void create_window() {
 	update_text_direction(current_direction);
 
 	#if defined (Q_OS_UNIX)
-		if (awf_gqss)
-			std::signal(SIGHUP, on_sighup);
+		//std::signal(SIGHUP, on_sighup);
+		std::signal(SIGHUP, [](int){ awf_sighup = 1; });
+		window->startTimer(500);
 	#endif
 
+	window->resize(window->minimumSizeHint());
 	window->show();
-	window->setAttribute(Qt::WA_DeleteOnClose);
 	toolbar->widgetForAction(toolbar->actions().first())->setFocus(Qt::TabFocusReason); // focus on the first toolbar button
 	QObject::connect(qApp, &QCoreApplication::aboutToQuit, accels_save);
 
@@ -1096,7 +1250,7 @@ static void create_window() {
 	#endif
 }
 
-static void create_widgets(AwfVBox *root) { // todo
+static void create_widgets(AwfVBox *root) { // @todo
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m create_widgets()\n");
@@ -1155,16 +1309,16 @@ static void create_widgets(AwfVBox *root) { // todo
 	hboxNotebook2->setSpacing(3);  hboxNotebook2->setContentsMargins(10,10,10,10);
 
 	QFrame *sep1 = new QFrame, *sep2 = new QFrame, *sep3 = new QFrame, *sep4 = new QFrame;
-	sep1->setFrameShape(awf_gqss ? QFrame::NoFrame : QFrame::VLine);
+	sep1->setFrameShape(QFrame::VLine);
 	sep1->setFrameShadow(QFrame::Plain);
 	sep1->setProperty("class", "separator vertical");
-	sep2->setFrameShape(awf_gqss ? QFrame::NoFrame : QFrame::VLine);
+	sep2->setFrameShape(QFrame::VLine);
 	sep2->setFrameShadow(QFrame::Plain);
 	sep2->setProperty("class", "separator vertical");
-	sep3->setFrameShape(awf_gqss ? QFrame::NoFrame : QFrame::VLine);
+	sep3->setFrameShape(QFrame::VLine);
 	sep3->setFrameShadow(QFrame::Plain);
 	sep3->setProperty("class", "separator vertical");
-	sep4->setFrameShape(awf_gqss ? QFrame::NoFrame : QFrame::HLine);
+	sep4->setFrameShape(QFrame::HLine);
 	sep4->setFrameShadow(QFrame::Plain);
 	sep4->setProperty("class", "separator horizontal");
 
@@ -1174,7 +1328,7 @@ static void create_widgets(AwfVBox *root) { // todo
 		// column 1
 		hboxColumns->addLayout(vboxColumn1);
 			vboxColumn1->addLayout(vboxComboEntry);
-				create_combos_entries(vboxComboEntry);
+				create_entries(vboxComboEntry);
 			vboxColumn1->addLayout(hboxSpin);
 				create_spinbuttons(hboxSpin);
 			vboxColumn1->addLayout(hboxCheckRadio);
@@ -1233,6 +1387,7 @@ static void create_widgets(AwfVBox *root) { // todo
 			hpane1->addWidget(wboxFrame2);
 
 			create_frames(hboxFrame1, hboxFrame2);
+			hpane1->setSizes({wboxFrame1->sizeHint().width(), 10000});
 
 		vpane->addWidget(hpane2);
 
@@ -1248,7 +1403,7 @@ static void create_widgets(AwfVBox *root) { // todo
 			hpane2->setSizes({wboxNotebook1->sizeHint().width(), 10000});
 }
 
-static void create_toolbar(AwfToolBar *toolbar) { // ok
+static void create_toolbar(AwfToolBar *toolbar) {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m create_toolbar()\n");
@@ -1282,7 +1437,7 @@ static void create_toolbar(AwfToolBar *toolbar) { // ok
 
 	tool4 = new QToolButton;
 	tool4->setIcon(get_icon("view-refresh"));
-	tool4->setEnabled(awf_gqss);
+	tool4->setEnabled(awf_gqss || awf_sheet);
 	QObject::connect(tool4, &QToolButton::clicked, [](){ on_sighup(0); });
 
 	tool5 = new QToolButton;
@@ -1293,7 +1448,10 @@ static void create_toolbar(AwfToolBar *toolbar) { // ok
 	tool6 = new QToolButton;
 	tool6->setIcon(get_icon("dialog-information"));
 	QObject::connect(tool6, &QToolButton::clicked, display_notification);
-	#if defined (Q_OS_WIN) || defined (_WIN32)
+	#if defined (Q_OS_UNIX)
+		if (QStandardPaths::findExecutable("notify-send").isEmpty())
+			tool6->setEnabled(false);
+	#else
 		tool6->setEnabled(false);
 	#endif
 
@@ -1355,10 +1513,10 @@ static void create_toolbar(AwfToolBar *toolbar) { // ok
 	progress8->setProperty("action", QVariant::fromValue<QObject*>(action2));
 }
 
-static void create_combos_entries(AwfVBox *root) { // ok
+static void create_entries(AwfVBox *root) {
 
 	if (awf_trace)
-		printf("\033[36m[trace]\033[00m create_combos_entries()\n");
+		printf("\033[36m[trace]\033[00m create_entries()\n");
 
 	QComboBox *combo1, *combo2, *combo3, *combo4;
 	QLineEdit *entry1, *entry2, *entry3, *entry4;
@@ -1397,14 +1555,16 @@ static void create_combos_entries(AwfVBox *root) { // ok
 	entry3->setText("Entry");
 	entry3->setPlaceholderText("Placeholder");
 	#if QT_VERSION >= QT_VERSION_CHECK(5,2,0)
-		entry3->setClearButtonEnabled(true);
+		QObject::connect(entry3->addAction(get_icon("edit-clear"), QLineEdit::LeadingPosition), &QAction::triggered, entry3, &QLineEdit::clear);
+		QObject::connect(entry3->addAction(get_icon("edit-find"), QLineEdit::TrailingPosition), &QAction::triggered, entry3, &QLineEdit::clear);
 	#endif
 
 	entry4 = new QLineEdit;
 	entry4->setText("Entry");
 	entry4->setEnabled(false);
 	#if QT_VERSION >= QT_VERSION_CHECK(5,2,0)
-		entry4->setClearButtonEnabled(true);
+		entry4->addAction(get_icon("edit-clear"), QLineEdit::LeadingPosition);
+		entry4->addAction(get_icon("edit-find"), QLineEdit::TrailingPosition);
 	#endif
 
 	// layout
@@ -1418,7 +1578,7 @@ static void create_combos_entries(AwfVBox *root) { // ok
 	root->addWidget(entry4);
 }
 
-static void create_spinbuttons(AwfHBox *root) { // ok
+static void create_spinbuttons(AwfHBox *root) {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m create_spinbuttons()\n");
@@ -1447,7 +1607,7 @@ static void create_spinbuttons(AwfHBox *root) { // ok
 	root->addWidget(spinbutton2);
 }
 
-static void create_checkbuttons(AwfVBox *root) { // ok
+static void create_checkbuttons(AwfVBox *root) {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m create_checkbuttons()\n");
@@ -1485,7 +1645,7 @@ static void create_checkbuttons(AwfVBox *root) { // ok
 	root->addWidget(checkbutton6);
 }
 
-static void create_radiobuttons(AwfVBox *root) { // ok
+static void create_radiobuttons(AwfVBox *root) {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m create_radiobuttons()\n");
@@ -1533,7 +1693,7 @@ static void create_radiobuttons(AwfVBox *root) { // ok
 	root->addWidget(radiobutton6);
 }
 
-static void create_otherbuttons(AwfVBox *root1, AwfHBox *root2, AwfHBox *root3, AwfHBox *root4, AwfHBox *root5) { //ok
+static void create_otherbuttons(AwfVBox *root1, AwfHBox *root2, AwfHBox *root3, AwfHBox *root4, AwfHBox *root5) {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m create_otherbuttons()\n");
@@ -1562,7 +1722,7 @@ static void create_otherbuttons(AwfVBox *root1, AwfHBox *root2, AwfHBox *root3, 
 	button5->setMinimumWidth(186); // The 186
 	button5->setProperty("class", "awf-cheatcode-colorbtn");
 	QObject::connect(button5, &QPushButton::clicked, [=](){
-		QColorDialog::getColor(QColor("#7796ba"), window, "QColorDialog");
+		QColorDialog::getColor(QColor("#" AWF_COLOR), window, "QColorDialog");
 	});
 
 	button6 = new QPushButton(_app("Choose a font"));
@@ -1602,6 +1762,16 @@ static void create_otherbuttons(AwfVBox *root1, AwfHBox *root2, AwfHBox *root3, 
 	button10->setSuffix(" mm");
 	button10->setPrefix("± ");
 
+	// QToolButton
+	QToolButton *button11 = new QToolButton;
+	button11->setIcon(get_icon("open-menu-symbolic"));
+	button11->setPopupMode(QToolButton::InstantPopup);
+	QMenu *menu = new QMenu(button11);
+	menu->addAction("Menu item 1");
+	menu->addAction("Menu item 2");
+	menu->addAction("Menu item 3");
+	button11->setMenu(menu);
+
 	// layout
 	root1->addWidget(button1);
 	root1->addWidget(button2);
@@ -1614,10 +1784,11 @@ static void create_otherbuttons(AwfVBox *root1, AwfHBox *root2, AwfHBox *root3, 
 	root2->addWidget(button9);
 	root3->addWidget(button10);
 	root4->addStretch();
+	root5->addWidget(button11);
 	root5->addStretch();
 }
 
-static void create_progressbars(AwfVBox *root1, AwfHBox *root2, AwfHBox *root3, AwfVBox *root4) { // ok
+static void create_progressbars(AwfVBox *root1, AwfHBox *root2, AwfHBox *root3, AwfVBox *root4) {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m create_progressbars()\n");
@@ -1696,7 +1867,7 @@ static void create_progressbars(AwfVBox *root1, AwfHBox *root2, AwfHBox *root3, 
 	root4->addStretch();
 }
 
-static void create_labels(AwfHBox *root) { // ok
+static void create_labels(AwfHBox *root) {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m create_labels()\n");
@@ -1716,11 +1887,11 @@ static void create_labels(AwfHBox *root) { // ok
 	root->addStretch();
 }
 
-static void create_spinners(AwfHBox *root) {
+static void create_spinners(AwfHBox *root) { // @todo
 
 }
 
-static void create_expander(AwfVBox *root) { // todo
+static void create_expander(AwfVBox *root) { // @todo
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m create_expander()\n");
@@ -1746,7 +1917,7 @@ static void create_expander(AwfVBox *root) { // todo
 	root->addWidget(expander);
 }
 
-static void create_frames(AwfHBox *root1, AwfHBox *root2) { // todo
+static void create_frames(AwfHBox *root1, AwfHBox *root2) {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m create_frames()\n");
@@ -1774,7 +1945,7 @@ static void create_frames(AwfHBox *root1, AwfHBox *root2) { // todo
 	root2->addWidget(frame4);
 }
 
-static void create_notebooks(AwfHBox *root1, AwfHBox *root2) { // ok
+static void create_notebooks(AwfHBox *root1, AwfHBox *root2) {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m create_notebooks()\n");
@@ -1782,7 +1953,7 @@ static void create_notebooks(AwfHBox *root1, AwfHBox *root2) { // ok
 	// QTabWidget
 	notebook1 = new QTabWidget;
 	notebook1->setTabPosition(QTabWidget::North);
-	notebook1->setTabsClosable(false);
+	notebook1->setTabsClosable(true);
 	notebook1->setUsesScrollButtons(false);
 	notebook1->tabBar()->setExpanding(false);
 	notebook1->tabBar()->setMovable(true);
@@ -1793,7 +1964,7 @@ static void create_notebooks(AwfHBox *root1, AwfHBox *root2) { // ok
 
 	notebook2 = new QTabWidget;
 	notebook2->setTabPosition(QTabWidget::South);
-	notebook2->setTabsClosable(false);
+	notebook2->setTabsClosable(true);
 	notebook2->setUsesScrollButtons(false);
 	notebook2->tabBar()->setExpanding(false);
 	notebook2->tabBar()->setMovable(true);
@@ -1835,7 +2006,7 @@ static void create_notebooks(AwfHBox *root1, AwfHBox *root2) { // ok
 	root2->addWidget(notebook4);
 }
 
-static void create_notebook_tab(QTabWidget *notebook, QString text, QWidget *content, bool close) { // todo
+static void create_notebook_tab(QTabWidget *notebook, QString text, QWidget *content, bool close) { // @todo
 
 	if (!content)
 		content = new QWidget;
@@ -1843,7 +2014,7 @@ static void create_notebook_tab(QTabWidget *notebook, QString text, QWidget *con
 	content->setAutoFillBackground(true);
 
 	if ((notebook->tabPosition() == QTabWidget::West) || (notebook->tabPosition() == QTabWidget::East)) {
-		// @todo force horizontal tab for vertical tabs bar
+		// @todo force horizontal tab for vertical tabs bar with custom close button
 		if (close) {
 			QWidget *layout = new QWidget;
 			layout->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Minimum);
@@ -1854,7 +2025,7 @@ static void create_notebook_tab(QTabWidget *notebook, QString text, QWidget *con
 			btn->setAutoRaise(true); // flat
 
 			AwfHBox *hbox = new AwfHBox(layout);
-			hbox->setContentsMargins(0, 0, 0, 0);
+			hbox->setContentsMargins(0,0,0,0);
 			hbox->addWidget(new QLabel(text));
 			hbox->addWidget(btn);
 
@@ -1865,19 +2036,17 @@ static void create_notebook_tab(QTabWidget *notebook, QString text, QWidget *con
 			notebook->tabBar()->setTabButton(notebook->addTab(content, ""), QTabBar::LeftSide, new QLabel(text));
 		}
 	}
-	else if (close) {
-		QToolButton *btn = new QToolButton;
-		btn->setIcon(get_icon("window-close"));
-		btn->setIconSize(QSize(16, 16));
-		btn->setAutoRaise(true); // flat
-		notebook->tabBar()->setTabButton(notebook->addTab(content, text), QTabBar::RightSide, btn);
-	}
 	else {
-		notebook->addTab(content, text);
+		int index = notebook->addTab(content, text);
+		if (!close) {
+			// disable native close button
+			notebook->tabBar()->setTabButton(index, QTabBar::RightSide, null);
+			notebook->tabBar()->setTabButton(index, QTabBar::LeftSide, null);
+		}
 	}
 }
 
-static void create_treeview(AwfVBox *root) { // ok
+static void create_treeview(AwfVBox *root) { // @todo
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m create_treeview()\n");
@@ -1886,34 +2055,36 @@ static void create_treeview(AwfVBox *root) { // ok
 	model->setColumnCount(11);
 	model->setHorizontalHeaderLabels({ "i", "c", "r", "Text", "Progress", "Progress", "Text", "Icon", "Icon", "c", "r" });
 
-	auto addRow = [&](int a, bool b, bool c, QString d, int e, int f, QString g, QString h, QString i, bool j, bool k) {
+	auto addRow = [&](int a, bool b, QString c, int d, QString e, QString f) {
 		QList<QStandardItem*> items;
 		auto it0  = new QStandardItem; it0->setData(a, Qt::DisplayRole);
 		auto it1  = new QStandardItem; it1->setData(b ? Qt::Checked : Qt::Unchecked, Qt::CheckStateRole); it1->setEditable(false);
-		auto it2  = new QStandardItem; it2->setData(c ? Qt::Checked : Qt::Unchecked, Qt::CheckStateRole); it2->setEditable(false);
-		auto it3  = new QStandardItem; it3->setData(d, Qt::DisplayRole);
-		auto it4  = new QStandardItem; it4->setData(e, Qt::DisplayRole); it4->setEditable(false);
-		auto it5  = new QStandardItem; it5->setData(f, Qt::DisplayRole); it5->setEditable(false); it5->setEnabled(false);
-		auto it6  = new QStandardItem; it6->setData(g, Qt::DisplayRole); it6->setEditable(false); it6->setEnabled(false);
-		auto it7  = new QStandardItem; it7->setIcon(get_icon(h)); it7->setEditable(false);
-		auto it8  = new QStandardItem; it8->setIcon(get_icon(i)); it8->setEditable(false); it8->setEnabled(false);
-		auto it9  = new QStandardItem;  it9->setData(j ? Qt::Checked : Qt::Unchecked, Qt::CheckStateRole);  it9->setEditable(false);  it9->setEnabled(false);
-		auto it10 = new QStandardItem; it10->setData(k ? Qt::Checked : Qt::Unchecked, Qt::CheckStateRole); it10->setEditable(false); it10->setEnabled(false);
+		auto it2  = new QStandardItem; it2->setData(b ? Qt::Checked : Qt::Unchecked, Qt::CheckStateRole); it2->setEditable(false);
+		auto it3  = new QStandardItem; it3->setData(c, Qt::DisplayRole);
+		auto it4  = new QStandardItem; it4->setData(d, Qt::DisplayRole); it4->setEditable(false);
+		auto it5  = new QStandardItem; it5->setData(d, Qt::DisplayRole); it5->setEditable(false); it5->setEnabled(false);
+		auto it6  = new QStandardItem; it6->setData(e, Qt::DisplayRole); it6->setEditable(false); it6->setEnabled(false);
+		auto it7  = new QStandardItem; it7->setIcon(get_icon(f)); it7->setEditable(false);
+		auto it8  = new QStandardItem; it8->setIcon(get_icon(f)); it8->setEditable(false); it8->setEnabled(false);
+		auto it9  = new QStandardItem; it9->setData(b ? Qt::Checked : Qt::Unchecked, Qt::CheckStateRole);
+			it9->setEditable(false);  it9->setEnabled(false);
+		auto it10 = new QStandardItem; it10->setData(b ? Qt::Checked : Qt::Unchecked, Qt::CheckStateRole);
+			it10->setEditable(false); it10->setEnabled(false);
 		items << it0 << it1 << it2 << it3 << it4 << it5 << it6 << it7 << it8 << it9 << it10;
 		model->appendRow(items);
 	};
 
-	addRow(1,  false, false, "Text 1.1",  0,   0,   "Text 1.2",  "document-open",    "document-open",    false, false);
-	addRow(2,  true,  true,  "Text 2.1",  10,  10,  "Text 2.2",  "document-save",    "document-save",    true,  true);
-	addRow(3,  false, false, "Text 3.1",  20,  20,  "Text 3.2",  "document-save-as", "document-save-as", false, false);
-	addRow(4,  true,  true,  "Text 4.1",  30,  30,  "Text 4.2",  "view-refresh",     "view-refresh",     true,  true);
-	addRow(5,  false, false, "Text 5.1",  40,  40,  "Text 5.2",  "edit-cut",         "edit-cut",         false, false);
-	addRow(6,  true,  true,  "Text 6.1",  50,  50,  "Text 6.2",  "help-browser",     "help-browser",     true,  true);
-	addRow(7,  false, false, "Text 7.1",  60,  60,  "Text 7.2",  "document-open",    "document-open",    false, false);
-	addRow(8,  true,  true,  "Text 8.1",  70,  70,  "Text 8.2",  "document-save",    "document-save",    true,  true);
-	addRow(9,  false, false, "Text 9.1",  80,  80,  "Text 9.2",  "document-save-as", "document-save-as", false, false);
-	addRow(10, true,  true,  "Text 10.1", 90,  90,  "Text 10.2", "view-refresh",     "view-refresh",     true,  true);
-	addRow(11, false, false, "Text 11.1", 100, 100, "Text 11.2", "edit-cut",         "edit-cut",         false, false);
+	addRow(1,  false, "Text 1.1",  0,   "Text 1.2",  "document-open");
+	addRow(2,  true,  "Text 2.1",  10,  "Text 2.2",  "document-save");
+	addRow(3,  false, "Text 3.1",  20,  "Text 3.2",  "document-save-as");
+	addRow(4,  true,  "Text 4.1",  30,  "Text 4.2",  "view-refresh");
+	addRow(5,  false, "Text 5.1",  40,  "Text 5.2",  "edit-cut");
+	addRow(6,  true,  "Text 6.1",  50,  "Text 6.2",  "help-browser");
+	addRow(7,  false, "Text 7.1",  60,  "Text 7.2",  "document-open");
+	addRow(8,  true,  "Text 8.1",  70,  "Text 8.2",  "document-save");
+	addRow(9,  false, "Text 9.1",  80,  "Text 9.2",  "document-save-as");
+	addRow(10, true,  "Text 10.1", 90,  "Text 10.2", "view-refresh");
+	addRow(11, false, "Text 11.1", 100, "Text 11.2", "edit-cut");
 
 	// QTreeView
 	AwfTreeView *view = new AwfTreeView; // same as QTreeView *view = new QTreeView; but with QSS columns width support
@@ -1925,6 +2096,7 @@ static void create_treeview(AwfVBox *root) { // ok
 	view->setRootIsDecorated(false);
 	view->setItemsExpandable(false);
 	view->setAlternatingRowColors(true);
+	view->setUniformRowHeights(true);
 	view->sortByColumn(0, Qt::AscendingOrder);
 	view->setItemDelegateForColumn(2, new AwfRadioDelegate(view));
 	view->setItemDelegateForColumn(4, new AwfProgressDelegate(view));
@@ -1938,9 +2110,10 @@ static void create_treeview(AwfVBox *root) { // ok
 	view->header()->setSectionResizeMode(QHeaderView::Interactive);
 
 	root->addWidget(view);
+	treescroll = view;
 }
 
-static void create_sliders(QTabWidget *notebook, QString text, QSlider::TickPosition position) { // ok
+static void create_sliders(QTabWidget *notebook, QString text, QSlider::TickPosition position) {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m create_sliders()\n");
@@ -2016,7 +2189,7 @@ static void create_sliders(QTabWidget *notebook, QString text, QSlider::TickPosi
 	create_notebook_tab(notebook, text, container, false);
 }
 
-static QSlider* create_horizontal_slider(int value, bool draw, bool inverted, QSlider::TickPosition position) { // ok
+static QSlider* create_horizontal_slider(int value, bool draw, bool inverted, QSlider::TickPosition position) {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m create_horizontal_slider()\n");
@@ -2028,7 +2201,7 @@ static QSlider* create_horizontal_slider(int value, bool draw, bool inverted, QS
 	slider->setInvertedAppearance(inverted);
 	if (inverted)
 		slider->setProperty("isInverted", true);
-	// draw does not exists
+	// draw does not exist
 	slider->setTickPosition(position);
 	slider->setFixedWidth(186); // The 186
 	slider->setTracking(true);
@@ -2043,7 +2216,7 @@ static QSlider* create_horizontal_slider(int value, bool draw, bool inverted, QS
 	return slider;
 }
 
-static QSlider* create_vertical_slider(int value, bool draw, bool inverted, QSlider::TickPosition position) { // ok
+static QSlider* create_vertical_slider(int value, bool draw, bool inverted, QSlider::TickPosition position) {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m create_vertical_slider()\n");
@@ -2055,7 +2228,7 @@ static QSlider* create_vertical_slider(int value, bool draw, bool inverted, QSli
 	slider->setInvertedAppearance(inverted);
 	if (inverted)
 		slider->setProperty("isInverted", true);
-	// draw does not exists
+	// draw does not exist
 	slider->setTickPosition(position);
 	slider->setFixedHeight(100); // The 100
 	slider->setTracking(true);
@@ -2079,10 +2252,10 @@ static void create_traditional_menubar(QMenuBar *root) {
 		printf("\033[36m[trace]\033[00m create_traditional_menubar()\n");
 
 	static AwfShortcutFilter *shortcutFilter = new AwfShortcutFilter(window);
-	QMenu *menu, *submenu, *base;
+	QMenu *menu, *submenu;
 	QActionGroup *group;
 	QAction *menuitem;
-	bool ok, noRefresh = !awf_gqss, noPrint = false;
+	bool noRefresh = !awf_gqss && !awf_sheet, noPrint = false;
 
 	#if ! defined (QT_PRINTSUPPORT_LIB)
 		noPrint = true;
@@ -2093,7 +2266,7 @@ static void create_traditional_menubar(QMenuBar *root) {
 	menu->installEventFilter(shortcutFilter);
 
 		// @todo option command line?
-		if (qEnvironmentVariableIsSet("AWF_TEAROFF"))
+		if (envVarIsSet("AWF_TEAROFF"))
 			menu->setTearOffEnabled(true);
 
 		create_menuitem(menu, get_icon("document-open"), _qt("QFileDialog", "&Open"), false, AWF_ACCEL_OPEN, AWF_OPEN, dialog_open);
@@ -2102,8 +2275,8 @@ static void create_traditional_menubar(QMenuBar *root) {
 		create_menuitem(menu, get_icon("view-refresh"), _app("_Refresh"), noRefresh, AWF_ACCEL_REFR, AWF_REFR, [](){ on_sighup(0); });
 		create_menuitem(menu, QIcon(), _app("Calendar"), false, AWF_ACCEL_CALE, AWF_CALE, dialog_calendar);
 		create_menuitem(menu, QIcon(), "Sliders", false, AWF_ACCEL_SCAL, AWF_SCAL, dialog_sliders);
-		create_menuitem(menu, get_icon("document-properties"), _app("Properties"), false, AWF_ACCEL_PROP, AWF_PROP, dialog_message);
-		create_menuitem(menu, get_icon("document-page-setup"),_app("Page Set&up"), noPrint, AWF_ACCEL_PRSE, AWF_PRSE, dialog_page_setup);
+		create_menuitem(menu, get_icon("document-properties"), _app("&Properties"), false, AWF_ACCEL_PROP, AWF_PROP, dialog_message);
+		create_menuitem(menu, get_icon("document-page-setup"), _app("Page Set&up"), noPrint, AWF_ACCEL_PRSE, AWF_PRSE, dialog_page_setup);
 		create_menuitem(menu, get_icon("document-print"), _qt("QPrintDialog", "&Print"), noPrint, AWF_ACCEL_PRIN, AWF_PRIN, dialog_print);
 
 		submenu = menu->addMenu(_app("More..."));
@@ -2145,77 +2318,35 @@ static void create_traditional_menubar(QMenuBar *root) {
 		menu->addSeparator();
 
 			create_menuitem(menu, get_icon("window-close"), _qt("QMdiSubWindow", "&Close"), true, AWF_ACCEL_CLOS, AWF_CLOS, null);
-			create_menuitem(menu, get_icon("application-exit"), _qt("QCocoaMenuItem", "Quit"), false, AWF_ACCEL_QUIT, AWF_QUIT, qApp->quit);
+			create_menuitem(menu, get_icon("application-exit"), _app("_Quit"), false, AWF_ACCEL_QUIT, AWF_QUIT, qApp->quit);
 
 	// system themes
-	ok = false;
-	group = new QActionGroup(window);
-	group->setExclusive(true);
+	group = new QActionGroup(window); group->setExclusive(true);
 	menu  = root->addMenu(_app("_System themes"));
-	for (QString theme : list_system_theme) {
+	create_menu_themes(menu, list_system_theme, group, true);
 
-		if (theme == "Azertyuiop") {
-			submenu = menu->addMenu(theme);
-			base = submenu;
-			ok = true;
-		}
-		else if (ok && theme.startsWith("Azertyuiop")) {
-			base = submenu;
-		}
-		else {
-			base = menu;
-			ok = false;
-		}
-
-		if (list_user_theme.contains(theme)) {
-			menuitem = create_menuitem_radio(base, theme, false, false, true, group);
-			if (theme == current_theme)
-				menuitem->setChecked(true);
-			QObject::connect(menuitem, &QAction::triggered, [theme](){ update_theme(theme); });
-		}
-		else {
-			menuitem = create_menuitem_radio(base, theme, false, false, false, group);
-			if (theme == current_theme)
-				menuitem->setChecked(true);
-			QObject::connect(menuitem, &QAction::triggered, [theme](){ update_theme(theme); });
-		}
-	}
-
-	if (noRefresh)
+	if (!awf_gqss)
 		create_menuitem(menu, QIcon(), _app("GlobalQSS not available"), true, QKeySequence(), null, null);
 	else if (list_system_theme.isEmpty())
 		create_menuitem(menu, QIcon(), _app("No themes found"), true, QKeySequence(), null, null);
 
 	// user themes
-	ok = false;
-	menu = root->addMenu(_app("_User themes"));
-	for (QString theme : list_user_theme) {
+	menu  = root->addMenu(_app("_User themes"));
+	create_menu_themes(menu, list_user_theme, group, false);
 
-		if (theme == "Azertyuiop") {
-			submenu = menu->addMenu(theme);
-			base = submenu;
-			ok = true;
-		}
-		else if (ok && theme.startsWith("Azertyuiop")) {
-			base = submenu;
-		}
-		else {
-			base = menu;
-			ok = false;
-		}
-
-		menuitem = create_menuitem_radio(base, theme, false, false, false, group);
-		if (theme == current_theme)
+	if (awf_sheet) {
+		menuitem = create_menuitem_radio(menu, "-stylesheet", false, false, false, group);
+		if (current_theme == "-stylesheet")
 			menuitem->setChecked(true);
-		QObject::connect(menuitem, &QAction::triggered, [theme](){ update_theme(theme); });
+		QObject::connect(menuitem, &QAction::triggered, [](){ update_theme("-stylesheet"); });
 	}
 
-	if (noRefresh)
+	if (!awf_gqss)
 		create_menuitem(menu, QIcon(), _app("GlobalQSS not available"), true, QKeySequence(), null, null);
-	else if (list_user_theme.isEmpty())
+	else if (!awf_sheet && list_user_theme.isEmpty())
 		create_menuitem(menu, QIcon(), _app("No themes found"), true, QKeySequence(), null, null);
 
-	// text direction
+	// application text direction
 	menu = root->addMenu(_app("_Text direction"));
 
 		group = new QActionGroup(window);
@@ -2238,8 +2369,60 @@ static void create_traditional_menubar(QMenuBar *root) {
 		create_menuitem(menu, QIcon(), "QtInspector", false, AWF_ACCEL_INSP, AWF_INSP, dialog_inspector);
 		create_menuitem(menu, get_icon("help-about"), _qt("QCocoaMenuItem", "About"), false, AWF_ACCEL_ABOU, AWF_ABOU, dialog_about);
 
-	// gtk-can-change-accels for Qt | so same GTK 2.24 3.x 4.x & Qt 5.x 6.x
+	// gtk-can-change-accels for Qt | so same GTK 2.24 3.x 4.x & Qt 4.8 5.x 6.x
 	accels_load();
+}
+
+// system themes or user themes, the action group is shared by the two menus
+
+static void create_menu_themes(QMenu *menu, QStringList list, QActionGroup *group, bool system) {
+
+	QMenu *submenu, *base;
+	QAction *menuitem;
+	QString theme;
+	int idx, total, count, look;
+	bool mini, isUser = false;
+
+	total = list.size();
+	mini  = total > 15;
+	for (idx = 0; idx < total; ) {
+
+		// count how many following contiguous elements have list[idx] as prefix
+		// avoids having a fixed list of themes
+		count = 1;
+		if (mini) {
+			look = idx + 1;
+			while ((look < total) && list[look].startsWith(list[idx])) {
+				count++;
+				look++;
+			}
+		}
+
+		// main menu or sub menu
+		if (mini && (count > 2) && (count != total)) {
+			submenu = menu->addMenu(list[idx]);
+			base = submenu;
+		}
+		else {
+			base = menu;
+		}
+
+		// create the menuitems for all themes in the group (or the single theme if count == 1)
+		while (count--) {
+
+			// system theme also available as user theme
+			theme = list[idx];
+			if (system)
+				isUser = list_user_theme.contains(theme);
+
+			menuitem = create_menuitem_radio(base, theme, false, false, isUser, group);
+			if (current_theme == theme)
+				menuitem->setChecked(true);
+			QObject::connect(menuitem, &QAction::triggered, [theme](){ update_theme(theme); });
+
+			idx++;
+		}
+	}
 }
 
 static QAction* create_menuitem_check(QMenu *menu, QString text, bool chk, bool ist, bool dsb) {
@@ -2297,18 +2480,26 @@ static QAction* create_menuitem(QMenu *menu, QIcon icon, QString text, bool dsb,
 	return menuitem;
 }
 
-static void accels_load() { // ok
+static void accels_load() {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m accels_load()\n");
 
-	QString oldPath = QDir::homePath() + "/.awf-gtk-accels";
-	if (QFile::exists(oldPath))
-		QFile::rename(oldPath, QDir::homePath() + "/.awf-accels");
+	#if defined (Q_OS_WIN) || defined (_WIN32)
+		// QDir::home() is C:\MinGW\msys\1.0\home\<user> instead of C:\Documents and Settings\<user>
+		QString root = QProcessEnvironment::systemEnvironment().value("USERPROFILE");
+		QString path = QDir(root).filePath(".awf-accels");
+		QString oldPath = QDir(root).filePath(".awf-gtk-accels");
+	#else
+		QString path = QDir::home().filePath(".awf-accels");
+		QString oldPath = QDir::home().filePath(".awf-gtk-accels");
+	#endif
 
-	// gtk-can-change-accels for Qt | so same GTK 2.24 3.x 4.x & Qt 5.x 6.x
-	QFile f(QDir::homePath() + QStringLiteral("/.awf-accels"));
+	if (QFileInfo(oldPath).isFile())
+		QFile::rename(oldPath, path);
 
+	// gtk-can-change-accels for Qt | so same GTK 2.24 3.x 4.x & Qt 4.8 5.x 6.x
+	QFile f(path);
 	if (f.exists() && f.open(QIODevice::ReadOnly | QIODevice::Text)) {
 
 		QMap<QString, QString> accels;
@@ -2321,12 +2512,21 @@ static void accels_load() { // ok
 			if (mod.contains("Shift"))   m |= static_cast<Qt::KeyboardModifier>(Qt::SHIFT);
 			if (mod.contains("Alt"))     m |= static_cast<Qt::KeyboardModifier>(Qt::ALT);
 			if (mod.contains("Meta"))    m |= static_cast<Qt::KeyboardModifier>(Qt::META);
+			if (mod.contains("Super"))   m |= static_cast<Qt::KeyboardModifier>(Qt::META);
 			return m;
 		};
 
 		auto parseKey = [](QString keyStr) {
-			if (keyStr.length() == 1) return static_cast<Qt::Key>(keyStr.toUpper().at(0).unicode());
-			if ((keyStr.compare("Delete", Qt::CaseInsensitive) == 0) || (keyStr.compare("Del", Qt::CaseInsensitive) == 0)) return Qt::Key_Delete;
+			// KP_0..KP_9
+			if (keyStr.startsWith("KP_", Qt::CaseInsensitive) && keyStr.at(3).isDigit())
+				return static_cast<Qt::Key>(Qt::Key_0 + keyStr.at(3).digitValue());
+			// a-z, 0-9
+			if (keyStr.length() == 1)
+				return static_cast<Qt::Key>(keyStr.toUpper().at(0).unicode());
+			// delete
+			if ((keyStr.compare("Delete", Qt::CaseInsensitive) == 0) || (keyStr.compare("Del", Qt::CaseInsensitive) == 0))
+				return Qt::Key_Delete;
+			// simple
 			if (keyStr.compare("Return", Qt::CaseInsensitive) == 0) return Qt::Key_Return;
 			if (keyStr.compare("F1", Qt::CaseInsensitive) == 0)  return Qt::Key_F1;
 			if (keyStr.compare("F2", Qt::CaseInsensitive) == 0)  return Qt::Key_F2;
@@ -2429,7 +2629,7 @@ static void accels_load() { // ok
 				Qt::Key key = parseKey(acl);
 
 				if (key == Qt::Key_unknown) {
-					printf("\033[33m[debug]\033[00m accels_foundInMenu: %s %s » unknown key\n", kmp.toUtf8().constData(), acl.toUtf8().constData());
+					printf("\033[1;31m[warn]\033[00m accels_foundInMenu: %s %s » unknown key\n", kmp.toUtf8().constData(), accels.value(kmp).toUtf8().constData());
 				}
 				else {
 					actions.value(kmp)->setProperty("shortcutModified", true);
@@ -2440,42 +2640,58 @@ static void accels_load() { // ok
 	}
 }
 
-static bool accels_change(QObject *obj, QEvent *event) { // ok
+static bool accels_change(QObject *obj, QEvent *event) {
 
-	// gtk-can-change-accels for Qt | so same GTK 2.24 3.x 4.x & Qt 5.x 6.x
+	// gtk-can-change-accels for Qt | so same GTK 2.24 3.x 4.x & Qt 4.8 5.x 6.x
+	// identify menuitem and keys pressed
 	if (event->type() != QEvent::KeyPress)
 		return false;
 
-	QMenu *menu = qobject_cast<QMenu*>(obj);
-	if (!menu || !menu->activeAction())
+	QMenu *root = qobject_cast<QMenu*>(obj);
+	if (!root || !root->activeAction())
 		return false;
 
-	QAction *menuitem = menu->activeAction();
+	QAction *menuitem = root->activeAction();
 	if (menuitem->objectName().isEmpty())
 		return false;
 
 	QKeyEvent *keyEvent = static_cast<QKeyEvent*>(event);
 	int key = keyEvent->key();
-	if ((key == Qt::Key_Control) || (key == Qt::Key_Shift) || (key == Qt::Key_Meta) || (key == Qt::Key_Alt))
+	if ((key == Qt::Key_Control) || (key == Qt::Key_Shift) || (key == Qt::Key_Alt) || (key == Qt::Key_Meta))
 		return false;
 
-	if (awf_trace)
-		printf("\033[36m[trace]\033[00m accels_change()\n");
-
 	Qt::KeyboardModifiers mods = keyEvent->modifiers();
+	mods &= (Qt::ControlModifier | Qt::ShiftModifier | Qt::AltModifier | Qt::MetaModifier);
+	QKeySequence acl = QKeySequence(mods | key);
+
+	// 0-9 only from keypad
+	bool digit = (key >= Qt::Key_0) && (key <= Qt::Key_9) && !(keyEvent->modifiers() & Qt::KeypadModifier);
 	bool del = (key == Qt::Key_Delete) || (key == Qt::Key_Backspace);
-	if (
+
+	// debug
+	if (awf_trace)
+		printf("\033[36m[trace]\033[00m accels_change(%s, %s, %s)*\n",
+			menuitem->text().remove('&').toUtf8().constData(),
+			menuitem->objectName().toUtf8().constData(),
+			acl.toString(QKeySequence::PortableText).toUtf8().constData());
+
+	// remove existing keyboard shortcut and set new keyboard shortcut, the menu stays open
+	// a shortcut already used by another item is removed from it
+	if (!digit && !(mods & Qt::AltModifier) && (
 		del ||
 		// f1..12
 		((key >= Qt::Key_F1) && (key <= Qt::Key_F12)) ||
-		// ctrl/shift/super/alt + ?
-		mods
-	) {
+		// ctrl/shift/super + 0-9/return
+		(mods && (((key >= Qt::Key_0) && (key <= Qt::Key_9)) || (key == Qt::Key_Return))) ||
+		// ctrl/super + a..z (not shift, otherwise the shortcut is activated instead of typing the letter in a text field)
+		((mods & (Qt::ControlModifier | Qt::MetaModifier)) && (key >= Qt::Key_A) && (key <= Qt::Key_Z))
+	)) {
 		must_save_accels = true;
-		QKeySequence seq = del ? QKeySequence() : QKeySequence(mods | key);
 
-		// check and remove existing keyboard shortcut
-		if (!del) {
+		if (del) {
+			acl = QKeySequence();
+		}
+		else {
 			for (QAction *menuAction : window->menuBar()->actions()) {
 
 				QMenu *menu = menuAction->menu();
@@ -2483,69 +2699,75 @@ static bool accels_change(QObject *obj, QEvent *event) { // ok
 					continue;
 
 				for (QAction *action : menu->actions()) {
-					if ((action != menuitem) && (action->shortcut() == seq)) {
-						action->setProperty("shortcutModified", true);
-						action->setShortcut(QKeySequence());
+
+					QList<QAction*> items;
+					if (action->menu())
+						items = action->menu()->actions();
+					else
+						items << action;
+
+					for (QAction *other : items) {
+						if ((other != menuitem) && (other->shortcut() == acl)) {
+							other->setProperty("shortcutModified", true);
+							other->setShortcut(QKeySequence());
+						}
 					}
 				}
 			}
 		}
 
-		// set new keyboard shortcut
 		menuitem->setProperty("shortcutModified", true);
-		menuitem->setShortcut(seq);
+		menuitem->setShortcut(acl);
 
 		if (awf_debug)
-			printf("\033[33m[debug]\033[00m new_shortcut: %s\n", del ? "none" : seq.toString(QKeySequence::PortableText).toUtf8().constData());
+			printf("\033[33m[debug]\033[00m new_shortcut: %s\n", del ? "none" : acl.toString(QKeySequence::PortableText).toUtf8().constData());
 
 		return true;
 	}
 
-	return false;
+	// refused combination is consumed (return true), nothing happens and the menu stays open
+	return (mods & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier)) != 0;
 }
 
-static void accels_save() { // ok
+static void accels_save() {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m accels_save()\n");
 
-	// gtk-can-change-accels for Qt | so same GTK 2.24 3.x 4.x & Qt 5.x 6.x
-	// gtk_accel_map_save
+	// gtk-can-change-accels for Qt | so same GTK 2.24 3.x 4.x & Qt 4.8 5.x 6.x
 	if (must_save_accels) {
 
-		QFile f(QDir::homePath() + QStringLiteral("/.awf-accels"));
+		#if defined (Q_OS_WIN) || defined (_WIN32)
+			// QDir::home() is C:\MinGW\msys\1.0\home\<user> instead of C:\Documents and Settings\<user>
+			QString root = QProcessEnvironment::systemEnvironment().value("USERPROFILE");
+			QFile f(QDir(root).filePath(".awf-accels"));
+		#else
+			QFile f(QDir::home().filePath(".awf-accels"));
+		#endif
 
-		if (f.open(QIODevice::WriteOnly | QIODevice::Text)) {
+		if (!QFileInfo(f).isSymLink() && f.open(QIODevice::WriteOnly | QIODevice::Text)) {
 
 			QMap<QString, QAction*> actions;
 			QString kmp, acl;
-			QAction *act;
 
-			auto parseModifiers = [](Qt::KeyboardModifiers m) {
+			auto nameModifiers = [](Qt::KeyboardModifiers m) {
 				QString s;
 				if (m & Qt::CTRL)  s += QString("<Primary>");
 				if (m & Qt::SHIFT) s += QString("<Shift>");
 				if (m & Qt::ALT)   s += QString("<Alt>");
-				if (m & Qt::META)  s += QString("<Meta>");
+				if (m & Qt::META)  s += QString("<Super>");
 				return s;
 			};
 
-			auto parseKey = [](Qt::Key k) {
+			auto nameKey = [](Qt::Key k) {
+				// 0-9
+				if ((k >= Qt::Key_0) && (k <= Qt::Key_9)) return QString(QChar(int(k)));
+				// a-z
 				if ((k >= Qt::Key_A) && (k <= Qt::Key_Z)) return QString(QChar(k).toLower());
+				// simple
 				if (k == Qt::Key_Delete) return QString("Delete");
 				if (k == Qt::Key_Return) return QString("Return");
-				if (k == Qt::Key_F1)  return QString("F1");
-				if (k == Qt::Key_F2)  return QString("F2");
-				if (k == Qt::Key_F3)  return QString("F3");
-				if (k == Qt::Key_F4)  return QString("F4");
-				if (k == Qt::Key_F5)  return QString("F5");
-				if (k == Qt::Key_F6)  return QString("F6");
-				if (k == Qt::Key_F7)  return QString("F7");
-				if (k == Qt::Key_F8)  return QString("F8");
-				if (k == Qt::Key_F9)  return QString("F9");
-				if (k == Qt::Key_F10) return QString("F10");
-				if (k == Qt::Key_F11) return QString("F11");
-				if (k == Qt::Key_F12) return QString("F12");
+				if ((k >= Qt::Key_F1) && (k <= Qt::Key_F12)) return QString("F%1").arg(k - Qt::Key_F1 + 1);
 				return QString();
 			};
 
@@ -2576,23 +2798,23 @@ static void accels_save() { // ok
 
 			// save file
 			QTextStream out(&f);
-			out << "; awf-qt" << QT_VERSION_MAJOR << " GtkAccelMap rc-file         -*- scheme -*-\n";
+			out << "; " << QFileInfo(QCoreApplication::applicationFilePath()).fileName() << " GtkAccelMap rc-file         -*- scheme -*-\n";
 			out << "; this file is an automated accelerator map dump\n";
 			out << ";\n";
 
 			for (QString tmp : actions.keys()) {
 
 				kmp = tmp;
-				act = actions.value(kmp);
-				acl = act->shortcut().toString();
+				QAction *action = actions.value(kmp);
+				acl = action->shortcut().toString();
 
 				if (!acl.isEmpty()) {
-					Qt::Key key = static_cast<Qt::Key>(act->shortcut()[0] & ~Qt::KeyboardModifierMask);
-					Qt::KeyboardModifiers mods = static_cast<Qt::KeyboardModifiers>(act->shortcut()[0] & Qt::KeyboardModifierMask);
-					acl = parseModifiers(mods) + parseKey(key);
+					Qt::Key key = static_cast<Qt::Key>(action->shortcut()[0] & ~Qt::KeyboardModifierMask);
+					Qt::KeyboardModifiers mods = static_cast<Qt::KeyboardModifiers>(action->shortcut()[0] & Qt::KeyboardModifierMask);
+					acl = nameModifiers(mods) + nameKey(key);
 				}
 
-				out << (act->property("shortcutModified").toBool() ? "" : "; ") << "(gtk_accel_path \"" << kmp << "\" \"" << acl << "\")\n";
+				out << (action->property("shortcutModified").toBool() ? "" : "; ") << "(gtk_accel_path \"" << kmp << "\" \"" << acl << "\")\n";
 			}
 
 			out << "\n";
@@ -2604,7 +2826,7 @@ static void accels_save() { // ok
 
 // dialogs
 
-static void dialog_open() { // ok
+static void dialog_open() {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m dialog_open()\n");
@@ -2614,7 +2836,7 @@ static void dialog_open() { // ok
 		QDir::homePath());
 }
 
-static void dialog_save() { // ok
+static void dialog_save() {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m dialog_save()\n");
@@ -2624,13 +2846,13 @@ static void dialog_save() { // ok
 		QDir::homePath());
 }
 
-static void dialog_message() { // ok
+static void dialog_message() {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m dialog_message()\n");
 
 	QMessageBox msgBox(window);
-	msgBox.setIcon(QMessageBox::Information);
+	msgBox.setIcon(QMessageBox::Question);
 	msgBox.setWindowTitle(QString("%1 - Qt %2.%3").arg("QMessageBox").arg(QT_VERSION_MAJOR).arg(QT_VERSION_MINOR));
 	msgBox.setText("QMessageBox");
 	msgBox.setInformativeText(_app("A widget factory is a theme preview application for GTK and Qt. It displays the various widget types in a single window allowing to see the visual effect of the applied theme."));
@@ -2638,7 +2860,7 @@ static void dialog_message() { // ok
 	msgBox.exec();
 }
 
-static void dialog_page_setup() { // ok
+static void dialog_page_setup() {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m dialog_page_setup()\n");
@@ -2647,7 +2869,7 @@ static void dialog_page_setup() { // ok
 	QPageSetupDialog(&printer, window).exec();
 }
 
-static void dialog_print() { // ok
+static void dialog_print() {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m dialog_print()\n");
@@ -2656,7 +2878,7 @@ static void dialog_print() { // ok
 	QPrintDialog(&printer, window).exec();
 }
 
-static void dialog_about() { // ok
+static void dialog_about() {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m dialog_about()\n");
@@ -2669,15 +2891,20 @@ static void dialog_about() { // ok
 		case 201703L: cppVersion = "C++17";  break;
 		case 202002L: cppVersion = "C++20";  break;
 		case 202302L: cppVersion = "C++23";  break;
-		default:      cppVersion = "C++ (" + QString::number(__cplusplus) + ")"; break;
+		default:      cppVersion = "C++" + QString::number(__cplusplus); break;
 	}
+
+	QString credits = "Copyright © 2020-2027 Fabrice Creuzot (luigifab)<br>Copyright © 2011-2017 Valère Monseur (valr)";
+	QString translators = _app("translator-credits");
+	if (translators != "translator-credits")
+		credits += "<br>" + _app("Translated by:") + " " + translators.toHtmlEscaped();
 
 	QString t1 = QString("%1<br><br>%2 %3<br><br>%4<br>%5<br><i><small>QT_QPA_PLATFORMTHEME=%6 QT_STYLE_OVERRIDE=%7</small></i>")
 		.arg(_app("A widget factory is a theme preview application for GTK and Qt. It displays the various widget types in a single window allowing to see the visual effect of the applied theme."))
 		.arg(QString(_app("Remove %1 file")).arg("~/.awf-accels"))
 		.arg(_app("to reset keyboard shortcuts."))
-		.arg(QString(_app("compiled in %1 with qt %2.%3.%4")).arg(cppVersion).arg(QT_VERSION_MAJOR).arg(QT_VERSION_MINOR).arg(QT_VERSION_PATCH))
-		.arg(QString(_app(" started with qt %1")).arg(qVersion()))
+		.arg(QString(_app("compiled in %1 with: qt %2.%3.%4")).arg(cppVersion).arg(QT_VERSION_MAJOR).arg(QT_VERSION_MINOR).arg(QT_VERSION_PATCH))
+		.arg(QString(_app(" started with: qt %1")).arg(qVersion()))
 		.arg(QString::fromUtf8(qgetenv("QT_QPA_PLATFORMTHEME")))
 		.arg(QString::fromUtf8(qgetenv("QT_STYLE_OVERRIDE")));
 
@@ -2686,13 +2913,13 @@ static void dialog_about() { // ok
 		.arg(VERSION)
 		.arg(t1)
 		.arg("<a href=\"https://github.com/luigifab/awf-extended\">https://github.com/luigifab/awf-extended</a>")
-		.arg("Copyright © 2020-2026 Fabrice Creuzot (luigifab)<br>Copyright © 2011-2017 Valère Monseur (valr)")
+		.arg(credits)
 		.arg(_app("A widget factory is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the free software foundation, either version 3 of the license, or (at your option) any later version."));
 
 	QMessageBox::about(window, _qt("QCocoaMenuItem", "About"), t2);
 }
 
-static void dialog_inspector() { // ok
+static void dialog_inspector() {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m dialog_inspector()\n");
@@ -2705,13 +2932,25 @@ static void dialog_inspector() { // ok
 		inspector = new QDialog(window, Qt::Window);
 		inspector->setAttribute(Qt::WA_DeleteOnClose);
 		inspector->setWindowTitle(QString("%1 - Qt %2.%3").arg("QtInspector").arg(QT_VERSION_MAJOR).arg(QT_VERSION_MINOR));
-		inspector->resize(500, 400);
+		inspector->resize(600, 400);
 
 		QTextEdit *textEdit = new QTextEdit;
 		textEdit->setAcceptRichText(false);
 		textEdit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
 		textEdit->setPlaceholderText(_app("Write QSS here..."));
 		textEdit->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+
+		QPushButton *btnRefresh = null;
+		if (awf_gqss || awf_sheet) {
+			btnRefresh = new QPushButton(_app("_Refresh"));
+			btnRefresh->setIcon(get_icon("view-refresh"));
+			QObject::connect(btnRefresh, &QToolButton::clicked, [](){ on_sighup(0); });
+			QAction *refresh = window->findChild<QAction*>(AWF_REFR);
+			if (!refresh->shortcut().isEmpty()) {
+				inspector->addAction(refresh);
+				btnRefresh->setText(QString("%1 (%2)").arg(btnRefresh->text(), refresh->shortcut().toString(QKeySequence::NativeText)));
+			}
+		}
 
 		QPushButton *btnCopy = new QPushButton(_qt("QShortcut", "Copy"));
 		btnCopy->setIcon(get_icon("edit-copy"));
@@ -2721,6 +2960,8 @@ static void dialog_inspector() { // ok
 		btnClose->setIcon(get_icon("dialog-close"));
 
 		AwfHBox *buttonLayout = new AwfHBox;
+		if (awf_gqss || awf_sheet)
+			buttonLayout->addWidget(btnRefresh);
 		buttonLayout->addWidget(btnCopy);
 		buttonLayout->addWidget(btnClear);
 		buttonLayout->addWidget(btnClose);
@@ -2749,97 +2990,46 @@ static void dialog_inspector() { // ok
 		});
 
 		QObject::connect(btnClear, &QPushButton::clicked, inspector, [=](){
-
-			if (awf_gqss && (original_style == "!^!"))
-				original_style = qApp->styleSheet();
-
-			qApp->setStyleSheet(original_style);
-			if (awf_gqss)
-				original_style = "!^!";
-
-			QSignalBlocker blocker(textEdit);
+			window->setStyleSheet("");
+			textEdit->blockSignals(true);
 			textEdit->clear();
+			textEdit->blockSignals(false);
 			textEdit->setFocus();
 		});
 
 		QObject::connect(inspector, &QWidget::destroyed, window, [=](){
-
-			if (awf_gqss && (original_style == "!^!"))
-				original_style = qApp->styleSheet();
-
-			qApp->setStyleSheet(original_style);
-			if (awf_gqss)
-				original_style = "!^!";
-
+			window->setStyleSheet("");
 			inspector = null;
 		});
 
 		QObject::connect(window, &QWidget::destroyed, inspector, &QWidget::close);
 
 		QObject::connect(counter, &QTimer::timeout, inspector, [=](){
-
-			if (awf_gqss && (original_style == "!^!"))
-				original_style = qApp->styleSheet();
-
-			#if defined (Q_OS_UNIX)
-				int savedFd = dup(fileno(stderr));
-				FILE* ignored = freopen("/dev/null", "w", stderr);
-				qApp->setStyleSheet(original_style + "\n\n" + textEdit->toPlainText());
-				fflush(stderr);
-				dup2(savedFd, fileno(stderr));
-				close(savedFd);
-			#else
-				qApp->setStyleSheet(original_style + "\n\n" + textEdit->toPlainText());
-			#endif
+			QtMessageHandler old = qInstallMessageHandler([](QtMsgType, const QMessageLogContext&, const QString&){});
+			window->setStyleSheet(textEdit->toPlainText());
+			qInstallMessageHandler(old);
 		});
 
 		inspector->show();
 	}
 }
 
-static void dialog_calendar() { // ok
+static void dialog_calendar() {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m dialog_calendar()\n");
 
-	QWidget *dialog = new QDialog(window, Qt::Window | Qt::Dialog);
-	dialog->setWindowModality(Qt::ApplicationModal);
-	dialog->setAttribute(Qt::WA_DeleteOnClose);
-	dialog->setWindowTitle(QString("%1 - Qt %2.%3").arg("QDialog").arg(QT_VERSION_MAJOR).arg(QT_VERSION_MINOR));
-	dialog->setObjectName("AwfDialogWindow");
-
-	// QCalendar
+	// QCalendarWidget
 	QCalendarWidget *calendar = new QCalendarWidget;
 	calendar->setGridVisible(true);
 
-	QPushButton *btnClose = new QPushButton(_qt("QMdiSubWindow", "&Close"));
-	btnClose->setIcon(get_icon("dialog-close"));
-	QObject::connect(btnClose, &QPushButton::clicked, dialog, [=](){
-		dialog->close();
-	});
-
-	AwfHBox *buttonLayout = new AwfHBox;
-	buttonLayout->addStretch();
-	buttonLayout->addWidget(btnClose);
-
-	AwfVBox *mainLayout = new AwfVBox;
-	mainLayout->addWidget(calendar);
-	mainLayout->addLayout(buttonLayout);
-	dialog->setLayout(mainLayout);
-
-	dialog->show();
+	show_dialog(calendar);
 }
 
-static void dialog_sliders() { // ok
+static void dialog_sliders() {
 
 	if (awf_trace)
 		printf("\033[36m[trace]\033[00m dialog_sliders()\n");
-
-	QWidget *dialog = new QDialog(window, Qt::Window | Qt::Dialog);
-	dialog->setWindowModality(Qt::ApplicationModal);
-	dialog->setAttribute(Qt::WA_DeleteOnClose);
-	dialog->setWindowTitle(QString("%1 - Qt %2.%3").arg("QDialog").arg(QT_VERSION_MAJOR).arg(QT_VERSION_MINOR));
-	dialog->setObjectName("AwfDialogWindow");
 
 	// QTabWidget
 	QTabWidget *notebook = new QTabWidget;
@@ -2851,6 +3041,18 @@ static void dialog_sliders() { // ok
 		create_sliders(notebook, "top/left", QSlider::TicksAbove);
 		create_sliders(notebook, "bottom/right", QSlider::TicksBelow);
 
+	show_dialog(notebook);
+}
+
+static void show_dialog(QWidget *content) {
+
+	QWidget *dialog = new QDialog(window, Qt::Window | Qt::Dialog);
+	dialog->setWindowModality(Qt::ApplicationModal);
+	dialog->setAttribute(Qt::WA_DeleteOnClose);
+	dialog->setWindowTitle(QString("%1 - Qt %2.%3").arg("QDialog").arg(QT_VERSION_MAJOR).arg(QT_VERSION_MINOR));
+	dialog->setObjectName("AwfDialogWindow");
+	dialog->setProperty("class", QString("qt-%1%2").arg(QT_VERSION_MAJOR).arg(QT_VERSION_MINOR));
+
 	QPushButton *btnClose = new QPushButton(_qt("QMdiSubWindow", "&Close"));
 	btnClose->setIcon(get_icon("dialog-close"));
 	QObject::connect(btnClose, &QPushButton::clicked, dialog, [=](){
@@ -2862,7 +3064,7 @@ static void dialog_sliders() { // ok
 	buttonLayout->addWidget(btnClose);
 
 	AwfVBox *mainLayout = new AwfVBox;
-	mainLayout->addWidget(notebook);
+	mainLayout->addWidget(content);
 	mainLayout->addLayout(buttonLayout);
 	dialog->setLayout(mainLayout);
 

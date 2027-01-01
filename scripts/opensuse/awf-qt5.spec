@@ -1,9 +1,9 @@
 Name:          awf-qt5
-Version:       4.2.0
+Version:       4.3.0
 Release:       0
 Summary:       Theme preview application for Qt 5
 Summary(fr):   Application d'aperçu de thème pour Qt 5
-License:       GPL-3.0-or-later
+License:       GPL-3.0-or-later AND MIT
 URL:           https://github.com/luigifab/awf-extended
 Source0:       %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
@@ -11,16 +11,18 @@ BuildRequires: aspell-fr
 BuildRequires: autoconf
 BuildRequires: automake
 BuildRequires: desktop-file-utils
+BuildRequires: dejavu-fonts
+BuildRequires: rsvg-convert
 BuildRequires: gcc-c++
 BuildRequires: gettext
 BuildRequires: hicolor-icon-theme
 BuildRequires: libqt5-qtbase-devel
-Requires:      libqt5-qtbase
+Requires:      libQt5Core5
 Requires:      hicolor-icon-theme
 Recommends:    libqt5-qtbase-platformtheme-gtk3
-Recommends:    libqt5-qtsvg
+Recommends:    libQt5Svg5
 Recommends:    qt5-globalqss
-Suggests:      libnotify >= 0.7.0
+Suggests:      libnotify-tools >= 0.7.0
 
 %description %{expand:
 A widget factory is a theme preview application for GTK and Qt. It
@@ -54,6 +56,7 @@ autoreconf -fi
 %doc README.md
 %{_bindir}/%{name}
 %{_datadir}/applications/%{name}.desktop
+%{_datadir}/metainfo/fr.luigifab.awfqt5.metainfo.xml
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 %{_datadir}/icons/hicolor/scalable/apps/%{name}.svg
 %{_datadir}/bash-completion/completions/%{name}
@@ -61,6 +64,9 @@ autoreconf -fi
 
 
 %changelog
+* Fri Jan 01 2027 Fabrice Creuzot <code@luigifab.fr> - 4.3.0-1
+- New upstream release
+
 * Tue Jul 07 2026 Fabrice Creuzot <code@luigifab.fr> - 4.2.0-1
 - New upstream release
 - Use make install

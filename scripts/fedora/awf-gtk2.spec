@@ -1,23 +1,24 @@
 Name:          awf-gtk2
-Version:       4.2.0
+Version:       4.3.0
 Release:       1%{?dist}
 Summary:       Theme preview application for GTK 2
 Summary(fr):   Application d'aperçu de thème pour GTK 2
-License:       GPL-3.0-or-later
+License:       GPL-3.0-or-later AND MIT
 URL:           https://github.com/luigifab/awf-extended
 Source0:       %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
-BuildRequires: aspell-fr
 BuildRequires: autoconf
 BuildRequires: automake
 BuildRequires: desktop-file-utils
 BuildRequires: libnotify-devel >= 0.7.0
+BuildRequires: librsvg2-tools
 BuildRequires: gcc
 BuildRequires: gettext
 BuildRequires: gtk2-devel >= 2.24.0
 Requires:      gtk2 >= 2.24.0
 Requires:      hicolor-icon-theme
 Requires:      libnotify >= 0.7.0
+
 
 
 
@@ -58,9 +59,16 @@ autoreconf -fi
 %{_datadir}/icons/hicolor/scalable/apps/%{name}.svg
 %{bash_completions_dir}/%{name}
 %{_mandir}/man1/%{name}.1*
+%{_metainfodir}/fr.luigifab.awfgtk2.metainfo.xml
 
 
 %changelog
+* Fri Jan 01 2027 Fabrice Creuzot <code@luigifab.fr> - 4.3.0-1
+- New upstream release
+
+* Mon Nov 02 2026 Fabrice Creuzot <code@luigifab.fr> - 4.2.0-3
+- Remove aspell-fr (Closes: rhbz#2564629)
+
 * Tue Jul 07 2026 Fabrice Creuzot <code@luigifab.fr> - 4.2.0-1
 - New upstream release
 - Use make install
@@ -76,11 +84,9 @@ autoreconf -fi
 
 * Fri Aug 08 2025 Fabrice Creuzot <code@luigifab.fr> - 3.1.0-1
 - New upstream release
-- Add support for CSD dialog
 
 * Mon May 05 2025 Fabrice Creuzot <code@luigifab.fr> - 3.0.0-1
 - New upstream release
-- Add support for CSD window
 - Add --enable-only-gtkx and --disable-gtkx options
 
 * Fri Apr 04 2025 Fabrice Creuzot <code@luigifab.fr> - 2.9.0-1

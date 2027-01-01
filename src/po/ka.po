@@ -1,0 +1,489 @@
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-24 18:28+0100\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: gtk-awf/src/awf-adw.c:463
+#, c-format
+msgid " started with: gtk %d.%d.%d, adwaita %d.%d.%d, glib %d.%d.%d, pango %s"
+msgstr ""
+"გაეშვა ბიბლიოთეკებით: gtk %d.%d.%d, adwaita %d.%d.%d, glib %d.%d.%d, pango %s"
+
+#: gtk-awf/src/awf-gtk2.c:437 gtk-awf/src/awf-gtk3.c:531
+#: gtk-awf/src/awf-gtk4.c:462
+#, c-format
+msgid " started with: gtk %d.%d.%d, glib %d.%d.%d, pango %s"
+msgstr "გაეშვა ბიბლიოთეკებით: gtk %d.%d.%d, glib %d.%d.%d, pango %s"
+
+#: gtk-awf/src/awf-gtk3.c:520
+#, c-format
+msgid " started with: gtk %d.%d.%d, handy %d.%d.%d, glib %d.%d.%d, pango %s"
+msgstr ""
+"გაეშვა ბიბლიოთეკებით: gtk %d.%d.%d, handy %d.%d.%d, glib %d.%d.%d, pango %s"
+
+#: gtk-awf/src/awf-qt4.cpp:664 gtk-awf/src/awf-qt4.cpp:2855
+#: gtk-awf/src/awf-qt5.cpp:706 gtk-awf/src/awf-qt5.cpp:2907
+#: gtk-awf/src/awf-qt6.cpp:682 gtk-awf/src/awf-qt6.cpp:2880
+msgid " started with: qt %1"
+msgstr "გაეშვა ბიბლიოთეკით: qt %1"
+
+#: gtk-awf/src/awf-qt4.cpp:2208 gtk-awf/src/awf-qt5.cpp:2278
+#: gtk-awf/src/awf-qt6.cpp:2250
+msgid "&Properties"
+msgstr "თვისებები"
+
+#: gtk-awf/src/awf-adw.c:2612 gtk-awf/src/awf-adw.c:2628
+#: gtk-awf/src/awf-adw.c:2643 gtk-awf/src/awf-adw.c:2653
+#: gtk-awf/src/awf-gtk2.c:2050 gtk-awf/src/awf-gtk2.c:2054
+#: gtk-awf/src/awf-gtk2.c:2062 gtk-awf/src/awf-gtk2.c:2067
+#: gtk-awf/src/awf-gtk3.c:2601 gtk-awf/src/awf-gtk3.c:2605
+#: gtk-awf/src/awf-gtk3.c:2613 gtk-awf/src/awf-gtk3.c:2618
+#: gtk-awf/src/awf-gtk4.c:2375 gtk-awf/src/awf-gtk4.c:2391
+#: gtk-awf/src/awf-gtk4.c:2406 gtk-awf/src/awf-gtk4.c:2416
+#: gtk-awf/src/awf-qt4.cpp:2225 gtk-awf/src/awf-qt4.cpp:2229
+#: gtk-awf/src/awf-qt4.cpp:2238 gtk-awf/src/awf-qt4.cpp:2245
+#: gtk-awf/src/awf-qt5.cpp:2295 gtk-awf/src/awf-qt5.cpp:2299
+#: gtk-awf/src/awf-qt5.cpp:2308 gtk-awf/src/awf-qt5.cpp:2315
+#: gtk-awf/src/awf-qt6.cpp:2267 gtk-awf/src/awf-qt6.cpp:2271
+#: gtk-awf/src/awf-qt6.cpp:2280 gtk-awf/src/awf-qt6.cpp:2287
+msgid "(checked)"
+msgstr "(შემოწმებულია)"
+
+#: gtk-awf/src/awf-adw.c:2614 gtk-awf/src/awf-adw.c:2630
+#: gtk-awf/src/awf-adw.c:2644 gtk-awf/src/awf-adw.c:2654
+#: gtk-awf/src/awf-gtk2.c:2051 gtk-awf/src/awf-gtk2.c:2055
+#: gtk-awf/src/awf-gtk2.c:2063 gtk-awf/src/awf-gtk2.c:2068
+#: gtk-awf/src/awf-gtk3.c:2602 gtk-awf/src/awf-gtk3.c:2606
+#: gtk-awf/src/awf-gtk3.c:2614 gtk-awf/src/awf-gtk3.c:2619
+#: gtk-awf/src/awf-gtk4.c:2377 gtk-awf/src/awf-gtk4.c:2393
+#: gtk-awf/src/awf-gtk4.c:2407 gtk-awf/src/awf-gtk4.c:2417
+#: gtk-awf/src/awf-qt4.cpp:2226 gtk-awf/src/awf-qt4.cpp:2230
+#: gtk-awf/src/awf-qt4.cpp:2239 gtk-awf/src/awf-qt4.cpp:2246
+#: gtk-awf/src/awf-qt5.cpp:2296 gtk-awf/src/awf-qt5.cpp:2300
+#: gtk-awf/src/awf-qt5.cpp:2309 gtk-awf/src/awf-qt5.cpp:2316
+#: gtk-awf/src/awf-qt6.cpp:2268 gtk-awf/src/awf-qt6.cpp:2272
+#: gtk-awf/src/awf-qt6.cpp:2281 gtk-awf/src/awf-qt6.cpp:2288
+msgid "(inconsistent)"
+msgstr "(არამდგრადია)"
+
+#: gtk-awf/src/awf-adw.c:2606 gtk-awf/src/awf-adw.c:2621
+#: gtk-awf/src/awf-adw.c:2642 gtk-awf/src/awf-adw.c:2652
+#: gtk-awf/src/awf-gtk2.c:2049 gtk-awf/src/awf-gtk2.c:2053
+#: gtk-awf/src/awf-gtk2.c:2060 gtk-awf/src/awf-gtk2.c:2065
+#: gtk-awf/src/awf-gtk3.c:2600 gtk-awf/src/awf-gtk3.c:2604
+#: gtk-awf/src/awf-gtk3.c:2611 gtk-awf/src/awf-gtk3.c:2616
+#: gtk-awf/src/awf-gtk4.c:2369 gtk-awf/src/awf-gtk4.c:2384
+#: gtk-awf/src/awf-gtk4.c:2405 gtk-awf/src/awf-gtk4.c:2415
+#: gtk-awf/src/awf-qt4.cpp:2224 gtk-awf/src/awf-qt4.cpp:2228
+#: gtk-awf/src/awf-qt4.cpp:2237 gtk-awf/src/awf-qt4.cpp:2244
+#: gtk-awf/src/awf-qt5.cpp:2294 gtk-awf/src/awf-qt5.cpp:2298
+#: gtk-awf/src/awf-qt5.cpp:2307 gtk-awf/src/awf-qt5.cpp:2314
+#: gtk-awf/src/awf-qt6.cpp:2266 gtk-awf/src/awf-qt6.cpp:2270
+#: gtk-awf/src/awf-qt6.cpp:2279 gtk-awf/src/awf-qt6.cpp:2286
+msgid "(unchecked)"
+msgstr "(შეუმოწმებელია)"
+
+#: gtk-awf/src/awf-gtk2.c:376 gtk-awf/src/awf-gtk2.c:916
+#: gtk-awf/src/awf-gtk3.c:392 gtk-awf/src/awf-gtk3.c:1102
+#: gtk-awf/src/awf-gtk3.c:1105 gtk-awf/src/awf-gtk4.c:371
+#: gtk-awf/src/awf-gtk4.c:996
+#, c-format
+msgid "A widget factory - GTK %d.%d"
+msgstr "A widget factory - GTK %d.%d"
+
+#: gtk-awf/src/awf-adw.c:356 gtk-awf/src/awf-adw.c:1014
+#, c-format
+msgid "A widget factory - GTK %d.%d Adwaita %d.%d"
+msgstr "A widget factory - GTK %d.%d Adwaita %d.%d"
+
+#: gtk-awf/src/awf-gtk3.c:390 gtk-awf/src/awf-gtk3.c:1099
+#, c-format
+msgid "A widget factory - GTK %d.%d Handy %d.%d"
+msgstr "A widget factory - GTK %d.%d Handy %d.%d"
+
+#: gtk-awf/src/awf-qt4.cpp:656 gtk-awf/src/awf-qt4.cpp:1048
+#: gtk-awf/src/awf-qt5.cpp:698 gtk-awf/src/awf-qt5.cpp:723
+#: gtk-awf/src/awf-qt5.cpp:1159 gtk-awf/src/awf-qt6.cpp:674
+#: gtk-awf/src/awf-qt6.cpp:698 gtk-awf/src/awf-qt6.cpp:1127
+msgid "A widget factory - Qt %1.%2"
+msgstr "A widget factory - Qt %1.%2"
+
+#: gtk-awf/src/awf-adw.c:845 gtk-awf/src/awf-adw.c:2133
+#: gtk-awf/src/awf-adw.c:3166 gtk-awf/src/awf-adw.c:3216
+#: gtk-awf/src/awf-gtk2.c:788 gtk-awf/src/awf-gtk2.c:1601
+#: gtk-awf/src/awf-gtk2.c:2472 gtk-awf/src/awf-gtk2.c:2520
+#: gtk-awf/src/awf-gtk3.c:924 gtk-awf/src/awf-gtk3.c:2113
+#: gtk-awf/src/awf-gtk3.c:3063 gtk-awf/src/awf-gtk3.c:3119
+#: gtk-awf/src/awf-gtk4.c:825 gtk-awf/src/awf-gtk4.c:1896
+#: gtk-awf/src/awf-gtk4.c:2986 gtk-awf/src/awf-gtk4.c:3040
+#: gtk-awf/src/awf-qt4.cpp:1012 gtk-awf/src/awf-qt4.cpp:1841
+#: gtk-awf/src/awf-qt4.cpp:2806 gtk-awf/src/awf-qt4.cpp:2851
+#: gtk-awf/src/awf-qt5.cpp:1096 gtk-awf/src/awf-qt5.cpp:1912
+#: gtk-awf/src/awf-qt5.cpp:2858 gtk-awf/src/awf-qt5.cpp:2903
+#: gtk-awf/src/awf-qt6.cpp:1070 gtk-awf/src/awf-qt6.cpp:1884
+#: gtk-awf/src/awf-qt6.cpp:2831 gtk-awf/src/awf-qt6.cpp:2876
+msgid ""
+"A widget factory is a theme preview application for GTK and Qt. It displays "
+"the various widget types in a single window allowing to see the visual "
+"effect of the applied theme."
+msgstr ""
+"A widget factory თემების მინიატურის აპლიკაციაა ბიბლიოთეკებისთვის GTK და Qt. "
+"ის აჩვენებს სხვადასხვა ვიჯეტის ტიპებს ერთ ფანჯარაში, რითიც საშუალებას "
+"გაძლევთ, დაინახოთ გამოყენებული თემის ვიზუალური ეფექტი.  "
+
+#: gtk-awf/src/awf-adw.c:3225 gtk-awf/src/awf-gtk2.c:2530
+#: gtk-awf/src/awf-gtk3.c:3130 gtk-awf/src/awf-gtk4.c:3051
+#: gtk-awf/src/awf-qt4.cpp:2865 gtk-awf/src/awf-qt5.cpp:2917
+#: gtk-awf/src/awf-qt6.cpp:2890
+msgid ""
+"A widget factory is free software: you can redistribute it and/or modify it "
+"under the terms of the GNU General Public License as published by the free "
+"software foundation, either version 3 of the license, or (at your option) "
+"any later version."
+msgstr ""
+"A widget factory თავისუფალი/საჯარო პროგრამაა. მისი გავრცელება და/ან "
+"შეცვლაშესაძლებელია Free Software Foundation-ის მიერ გამოცემული ზოგადი საჯარო "
+"ლიცენზიის (GNU General Public License) ვერსია 3-ის, ან(თქვენი სურვილის "
+"შემთხვევაში) ნებისმიერი უფრო ახალი ვერსიის, პირობების შესაბამისად.   "
+
+#: gtk-awf/src/awf-adw.c:2575 gtk-awf/src/awf-gtk2.c:2031
+#: gtk-awf/src/awf-gtk3.c:2582 gtk-awf/src/awf-gtk4.c:2338
+#: gtk-awf/src/awf-qt4.cpp:2206 gtk-awf/src/awf-qt5.cpp:2276
+#: gtk-awf/src/awf-qt6.cpp:2248
+msgid "Calendar"
+msgstr "კალენდარი"
+
+#: gtk-awf/src/awf-adw.c:1867 gtk-awf/src/awf-gtk2.c:1392
+#: gtk-awf/src/awf-gtk3.c:1823 gtk-awf/src/awf-gtk4.c:1617
+#: gtk-awf/src/awf-gtk4.c:1622 gtk-awf/src/awf-qt4.cpp:1624
+#: gtk-awf/src/awf-qt5.cpp:1721 gtk-awf/src/awf-qt6.cpp:1693
+msgid "Choose a color"
+msgstr "აირჩიეთ ფერი"
+
+#: gtk-awf/src/awf-adw.c:1876 gtk-awf/src/awf-gtk2.c:1404
+#: gtk-awf/src/awf-gtk3.c:1835 gtk-awf/src/awf-gtk4.c:1639
+#: gtk-awf/src/awf-qt4.cpp:1640 gtk-awf/src/awf-qt5.cpp:1736
+#: gtk-awf/src/awf-qt6.cpp:1708
+msgid "Choose a file"
+msgstr "ფაილის არჩევა"
+
+#: gtk-awf/src/awf-adw.c:1880 gtk-awf/src/awf-gtk2.c:1409
+#: gtk-awf/src/awf-gtk3.c:1840 gtk-awf/src/awf-gtk4.c:1643
+#: gtk-awf/src/awf-qt4.cpp:1648 gtk-awf/src/awf-qt5.cpp:1743
+#: gtk-awf/src/awf-qt6.cpp:1715
+msgid "Choose a folder"
+msgstr "აირჩიეთ საქაღალდე"
+
+#: gtk-awf/src/awf-adw.c:1873 gtk-awf/src/awf-gtk2.c:1398
+#: gtk-awf/src/awf-gtk3.c:1829 gtk-awf/src/awf-gtk4.c:1630
+#: gtk-awf/src/awf-gtk4.c:1635 gtk-awf/src/awf-qt4.cpp:1632
+#: gtk-awf/src/awf-qt5.cpp:1728 gtk-awf/src/awf-qt6.cpp:1700
+msgid "Choose a font"
+msgstr "ფონტის არჩევა"
+
+#: gtk-awf/src/awf-gtk2.c:789 gtk-awf/src/awf-gtk2.c:790
+msgid "Close"
+msgstr "დახურვა"
+
+#: gtk-awf/src/awf-qt4.cpp:2259 gtk-awf/src/awf-qt4.cpp:2278
+#: gtk-awf/src/awf-qt5.cpp:2329 gtk-awf/src/awf-qt5.cpp:2345
+#: gtk-awf/src/awf-qt6.cpp:2301 gtk-awf/src/awf-qt6.cpp:2317
+msgid "GlobalQSS not available"
+msgstr "GlobalQSS ხელმისაწვდომი არაა"
+
+#: gtk-awf/src/awf-adw.c:2694 gtk-awf/src/awf-gtk2.c:2086
+#: gtk-awf/src/awf-gtk3.c:2637 gtk-awf/src/awf-gtk4.c:2457
+#: gtk-awf/src/awf-qt4.cpp:2288 gtk-awf/src/awf-qt5.cpp:2355
+#: gtk-awf/src/awf-qt6.cpp:2327
+msgid "Left to Right (LTR)"
+msgstr "მარცხნიდან-მარჯვნივ (LTR)"
+
+#: gtk-awf/src/awf-adw.c:2592 gtk-awf/src/awf-gtk2.c:2043
+#: gtk-awf/src/awf-gtk3.c:2594 gtk-awf/src/awf-gtk4.c:2355
+#: gtk-awf/src/awf-qt4.cpp:2219 gtk-awf/src/awf-qt5.cpp:2289
+#: gtk-awf/src/awf-qt6.cpp:2261
+msgid "Less..."
+msgstr "ნაკლები..."
+
+#: gtk-awf/src/awf-adw.c:358 gtk-awf/src/awf-adw.c:390
+#: gtk-awf/src/awf-gtk2.c:378 gtk-awf/src/awf-gtk3.c:395
+#: gtk-awf/src/awf-gtk3.c:444 gtk-awf/src/awf-gtk4.c:373
+#: gtk-awf/src/awf-gtk4.c:397 gtk-awf/src/awf-qt4.cpp:658
+#: gtk-awf/src/awf-qt5.cpp:700 gtk-awf/src/awf-qt5.cpp:726
+#: gtk-awf/src/awf-qt6.cpp:676 gtk-awf/src/awf-qt6.cpp:701
+msgid "List available themes."
+msgstr "ხელმისაწვდომი თემების სია."
+
+#: gtk-awf/src/awf-adw.c:2115 gtk-awf/src/awf-adw.c:2582
+#: gtk-awf/src/awf-gtk2.c:1590 gtk-awf/src/awf-gtk2.c:2037
+#: gtk-awf/src/awf-gtk3.c:2089 gtk-awf/src/awf-gtk3.c:2588
+#: gtk-awf/src/awf-gtk4.c:1878 gtk-awf/src/awf-gtk4.c:2345
+#: gtk-awf/src/awf-qt4.cpp:1832 gtk-awf/src/awf-qt4.cpp:2212
+#: gtk-awf/src/awf-qt5.cpp:1903 gtk-awf/src/awf-qt5.cpp:2282
+#: gtk-awf/src/awf-qt6.cpp:1875 gtk-awf/src/awf-qt6.cpp:2254
+msgid "More..."
+msgstr "მეტი..."
+
+#: gtk-awf/src/awf-adw.c:2764 gtk-awf/src/awf-gtk2.c:2161
+#: gtk-awf/src/awf-gtk3.c:2718 gtk-awf/src/awf-gtk4.c:2527
+#: gtk-awf/src/awf-qt4.cpp:2261 gtk-awf/src/awf-qt4.cpp:2280
+#: gtk-awf/src/awf-qt5.cpp:2331 gtk-awf/src/awf-qt5.cpp:2347
+#: gtk-awf/src/awf-qt6.cpp:2303 gtk-awf/src/awf-qt6.cpp:2319
+msgid "No themes found"
+msgstr "თემები აღმოჩენილი არაა"
+
+#: gtk-awf/src/awf-adw.c:3269 gtk-awf/src/awf-gtk2.c:2569
+#: gtk-awf/src/awf-gtk3.c:3177 gtk-awf/src/awf-gtk4.c:3098
+msgid "Ok"
+msgstr "დიახ"
+
+#: gtk-awf/src/awf-adw.c:2572 gtk-awf/src/awf-gtk2.c:2028
+#: gtk-awf/src/awf-gtk3.c:2579 gtk-awf/src/awf-gtk4.c:2335
+#: gtk-awf/src/awf-qt4.cpp:2203 gtk-awf/src/awf-qt5.cpp:2273
+#: gtk-awf/src/awf-qt6.cpp:2245
+msgid "Open recent file"
+msgstr "უახლესი ფაილის გახსნა"
+
+#: gtk-awf/src/awf-qt4.cpp:2209 gtk-awf/src/awf-qt5.cpp:2279
+#: gtk-awf/src/awf-qt6.cpp:2251
+msgid "Page Set&up"
+msgstr "გვერდის &მორგება"
+
+#: gtk-awf/src/awf-qt4.cpp:2852 gtk-awf/src/awf-qt5.cpp:2904
+#: gtk-awf/src/awf-qt6.cpp:2877
+msgid "Remove %1 file"
+msgstr "%1 ფაილის წაშლა"
+
+#: gtk-awf/src/awf-adw.c:3217 gtk-awf/src/awf-gtk2.c:2521
+#: gtk-awf/src/awf-gtk3.c:3120 gtk-awf/src/awf-gtk4.c:3041
+#, c-format
+msgid "Remove %s file"
+msgstr "%s ფაილის წაშლა"
+
+#: gtk-awf/src/awf-adw.c:2695 gtk-awf/src/awf-gtk2.c:2092
+#: gtk-awf/src/awf-gtk3.c:2643 gtk-awf/src/awf-gtk4.c:2458
+#: gtk-awf/src/awf-qt4.cpp:2296 gtk-awf/src/awf-qt5.cpp:2360
+#: gtk-awf/src/awf-qt6.cpp:2332
+msgid "Right to Left (RTL)"
+msgstr "მარჯვნიდან-მარცხნივ (RTL)"
+
+#: gtk-awf/src/awf-qt4.cpp:660 gtk-awf/src/awf-qt5.cpp:702
+#: gtk-awf/src/awf-qt5.cpp:728 gtk-awf/src/awf-qt6.cpp:678
+#: gtk-awf/src/awf-qt6.cpp:703
+msgid "Run and save a screenshot on %1 (PNG)."
+msgstr "გაშვება და ეკრანის ანაბეჭდის შენახვა %1-ზე (PNG)."
+
+#: gtk-awf/src/awf-adw.c:360 gtk-awf/src/awf-adw.c:397
+#: gtk-awf/src/awf-gtk2.c:380 gtk-awf/src/awf-gtk3.c:397
+#: gtk-awf/src/awf-gtk3.c:451 gtk-awf/src/awf-gtk4.c:375
+#: gtk-awf/src/awf-gtk4.c:404
+#, c-format
+msgid "Run and save a screenshot on %s (PNG)."
+msgstr "გაშვება და ეკრანის ანაბეჭდის შენახვა %s-ზე (PNG)."
+
+#: gtk-awf/src/awf-adw.c:361 gtk-awf/src/awf-adw.c:404
+#: gtk-awf/src/awf-gtk2.c:381 gtk-awf/src/awf-gtk3.c:398
+#: gtk-awf/src/awf-gtk3.c:458 gtk-awf/src/awf-gtk4.c:376
+#: gtk-awf/src/awf-gtk4.c:411 gtk-awf/src/awf-qt4.cpp:661
+#: gtk-awf/src/awf-qt5.cpp:703 gtk-awf/src/awf-qt5.cpp:729
+#: gtk-awf/src/awf-qt6.cpp:679 gtk-awf/src/awf-qt6.cpp:704
+msgid "Run with text from left to right (Left-To-Right)."
+msgstr "გაშვება მარცხნიდან-მარჯვნივ ტექსტით (Left-To-Right)."
+
+#: gtk-awf/src/awf-adw.c:362 gtk-awf/src/awf-adw.c:408
+#: gtk-awf/src/awf-gtk2.c:382 gtk-awf/src/awf-gtk3.c:399
+#: gtk-awf/src/awf-gtk3.c:462 gtk-awf/src/awf-gtk4.c:377
+#: gtk-awf/src/awf-gtk4.c:415 gtk-awf/src/awf-qt4.cpp:662
+#: gtk-awf/src/awf-qt5.cpp:704 gtk-awf/src/awf-qt5.cpp:730
+#: gtk-awf/src/awf-qt6.cpp:680 gtk-awf/src/awf-qt6.cpp:705
+msgid "Run with text from right to left (Right-To-Left)."
+msgstr "გაშვება მარჯვნიდან-მარცხნივ ტექსტით (Right-To-Left)."
+
+#: gtk-awf/src/awf-adw.c:359 gtk-awf/src/awf-adw.c:394
+#: gtk-awf/src/awf-gtk2.c:379 gtk-awf/src/awf-gtk3.c:396
+#: gtk-awf/src/awf-gtk3.c:448 gtk-awf/src/awf-gtk4.c:374
+#: gtk-awf/src/awf-gtk4.c:401 gtk-awf/src/awf-qt4.cpp:659
+#: gtk-awf/src/awf-qt5.cpp:701 gtk-awf/src/awf-qt5.cpp:727
+#: gtk-awf/src/awf-qt6.cpp:677 gtk-awf/src/awf-qt6.cpp:702
+msgid "Run with the specified theme."
+msgstr "გაშვება მითითებული თემით."
+
+#: gtk-awf/src/awf-adw.c:357 gtk-awf/src/awf-adw.c:386
+#: gtk-awf/src/awf-gtk2.c:377 gtk-awf/src/awf-gtk3.c:394
+#: gtk-awf/src/awf-gtk3.c:440 gtk-awf/src/awf-gtk4.c:372
+#: gtk-awf/src/awf-gtk4.c:393 gtk-awf/src/awf-qt4.cpp:657
+#: gtk-awf/src/awf-qt5.cpp:699 gtk-awf/src/awf-qt6.cpp:675
+msgid "Show version number."
+msgstr "ვერსიის ნომრის ჩვენება."
+
+#: gtk-awf/src/awf-qt4.cpp:799 gtk-awf/src/awf-qt4.cpp:1107
+#: gtk-awf/src/awf-qt5.cpp:876 gtk-awf/src/awf-qt5.cpp:1218
+#: gtk-awf/src/awf-qt6.cpp:850 gtk-awf/src/awf-qt6.cpp:1186
+msgid "Theme %1 loaded."
+msgstr "თემა %1 ჩაიტვირთა."
+
+#: gtk-awf/src/awf-qt4.cpp:775 gtk-awf/src/awf-qt5.cpp:834
+#: gtk-awf/src/awf-qt6.cpp:808
+msgid "Theme %1 reloaded (error saving screenshot)."
+msgstr "თემა %1 თავიდან ჩაიტვირთა (ეკრანის ანაბეჭდის შენახვის შეცდომა)."
+
+#: gtk-awf/src/awf-qt4.cpp:773 gtk-awf/src/awf-qt5.cpp:832
+#: gtk-awf/src/awf-qt6.cpp:806
+msgid "Theme %1 reloaded, then screenshot saved (%2)."
+msgstr ""
+"თემა %1 თავიდან ჩაიტვირთა, შემდეგ კი მოხდა ეკრანის ანაბეჭდის შენახვა (%2)."
+
+#: gtk-awf/src/awf-qt4.cpp:778 gtk-awf/src/awf-qt5.cpp:837
+#: gtk-awf/src/awf-qt6.cpp:811
+msgid "Theme %1 reloaded."
+msgstr "თემა %1 თავიდან ჩაიტვირთა."
+
+#: gtk-awf/src/awf-adw.c:648 gtk-awf/src/awf-adw.c:1204
+#: gtk-awf/src/awf-gtk2.c:597 gtk-awf/src/awf-gtk2.c:970
+#: gtk-awf/src/awf-gtk3.c:736 gtk-awf/src/awf-gtk3.c:1358
+#: gtk-awf/src/awf-gtk4.c:646 gtk-awf/src/awf-gtk4.c:1127
+#, c-format
+msgid "Theme %s loaded."
+msgstr "თემა %s ჩაიტვირთა."
+
+#: gtk-awf/src/awf-adw.c:603 gtk-awf/src/awf-gtk2.c:563
+#: gtk-awf/src/awf-gtk3.c:689 gtk-awf/src/awf-gtk4.c:601
+#, c-format
+msgid "Theme %s reloaded (error saving screenshot)."
+msgstr "თემა %s თავიდან ჩაიტვირთა (ეკრანის ანაბეჭდის შენახვის შეცდომა)."
+
+#: gtk-awf/src/awf-adw.c:598 gtk-awf/src/awf-gtk2.c:558
+#: gtk-awf/src/awf-gtk3.c:684 gtk-awf/src/awf-gtk4.c:596
+#, c-format
+msgid "Theme %s reloaded, then screenshot saved (%s)."
+msgstr ""
+"თემა %s თავიდან ჩაიტვირთა, შემდეგ კი მოხდა ეკრანის ანაბეჭდის შენახვა (%s)."
+
+#: gtk-awf/src/awf-adw.c:609 gtk-awf/src/awf-gtk2.c:569
+#: gtk-awf/src/awf-gtk3.c:695 gtk-awf/src/awf-gtk4.c:607
+#, c-format
+msgid "Theme %s reloaded."
+msgstr "თემა %s თავიდან ჩაიტვირთა."
+
+#: gtk-awf/src/awf-adw.c:3268 gtk-awf/src/awf-gtk2.c:2571
+#: gtk-awf/src/awf-gtk3.c:3179 gtk-awf/src/awf-gtk4.c:3100
+msgid "This is a question bar."
+msgstr "ეს კითხვის ანელია."
+
+#: gtk-awf/src/awf-adw.c:3274 gtk-awf/src/awf-gtk2.c:2577
+#: gtk-awf/src/awf-gtk3.c:3185 gtk-awf/src/awf-gtk4.c:3106
+msgid "This is a warning bar."
+msgstr "ეს გაფრთხილების პანელია."
+
+#: gtk-awf/src/awf-adw.c:3279 gtk-awf/src/awf-gtk2.c:2583
+#: gtk-awf/src/awf-gtk3.c:3191 gtk-awf/src/awf-gtk4.c:3112
+msgid "This is an error bar."
+msgstr "ეს შეცდომის პანელია."
+
+#: gtk-awf/src/awf-adw.c:3263 gtk-awf/src/awf-gtk2.c:2565
+#: gtk-awf/src/awf-gtk3.c:3173 gtk-awf/src/awf-gtk4.c:3094
+msgid "This is an info bar."
+msgstr "ეს ინფორმაციის პანელია."
+
+#: gtk-awf/src/awf-qt4.cpp:2848 gtk-awf/src/awf-qt5.cpp:2900
+#: gtk-awf/src/awf-qt6.cpp:2873
+msgid "Translated by:"
+msgstr "თარგმნა:"
+
+#: gtk-awf/src/awf-qt5.cpp:2940 gtk-awf/src/awf-qt6.cpp:2913
+msgid "Write QSS here..."
+msgstr "დაწერეთ QSS აქ..."
+
+#: gtk-awf/src/awf-adw.c:2701 gtk-awf/src/awf-gtk2.c:2098
+#: gtk-awf/src/awf-gtk3.c:2649 gtk-awf/src/awf-gtk4.c:2464
+msgid "_Help"
+msgstr "_დახმარება"
+
+#: gtk-awf/src/awf-adw.c:1120
+msgid "_Interface"
+msgstr "_Interface"
+
+#: gtk-awf/src/awf-adw.c:2569 gtk-awf/src/awf-gtk2.c:2020
+#: gtk-awf/src/awf-gtk3.c:2571 gtk-awf/src/awf-gtk4.c:2332
+#: gtk-awf/src/awf-qt4.cpp:2195 gtk-awf/src/awf-qt5.cpp:2265
+#: gtk-awf/src/awf-qt6.cpp:2237
+msgid "_Options"
+msgstr "_პარამეტრები"
+
+#: gtk-awf/src/awf-adw.c:2662 gtk-awf/src/awf-gtk4.c:2425
+#: gtk-awf/src/awf-qt4.cpp:2251 gtk-awf/src/awf-qt5.cpp:2321
+#: gtk-awf/src/awf-qt6.cpp:2293
+msgid "_Quit"
+msgstr "_გასვლა"
+
+#: gtk-awf/src/awf-adw.c:2574 gtk-awf/src/awf-gtk4.c:2337
+#: gtk-awf/src/awf-qt4.cpp:2205 gtk-awf/src/awf-qt4.cpp:2895
+#: gtk-awf/src/awf-qt5.cpp:2275 gtk-awf/src/awf-qt5.cpp:2945
+#: gtk-awf/src/awf-qt6.cpp:2247 gtk-awf/src/awf-qt6.cpp:2918
+msgid "_Refresh"
+msgstr "_განახლება"
+
+#: gtk-awf/src/awf-adw.c:2676 gtk-awf/src/awf-gtk2.c:2077
+#: gtk-awf/src/awf-gtk3.c:2628 gtk-awf/src/awf-gtk4.c:2439
+#: gtk-awf/src/awf-qt4.cpp:2255 gtk-awf/src/awf-qt5.cpp:2325
+#: gtk-awf/src/awf-qt6.cpp:2297
+msgid "_System themes"
+msgstr "_სისტემური თემები"
+
+#: gtk-awf/src/awf-adw.c:2693 gtk-awf/src/awf-gtk2.c:2084
+#: gtk-awf/src/awf-gtk3.c:2635 gtk-awf/src/awf-gtk4.c:2456
+#: gtk-awf/src/awf-qt4.cpp:2283 gtk-awf/src/awf-qt5.cpp:2350
+#: gtk-awf/src/awf-qt6.cpp:2322
+msgid "_Text direction"
+msgstr "_ტექსტის მიმართულება"
+
+#: gtk-awf/src/awf-adw.c:2682 gtk-awf/src/awf-gtk2.c:2079
+#: gtk-awf/src/awf-gtk3.c:2630 gtk-awf/src/awf-gtk4.c:2445
+#: gtk-awf/src/awf-qt4.cpp:2264 gtk-awf/src/awf-qt5.cpp:2334
+#: gtk-awf/src/awf-qt6.cpp:2306
+msgid "_User themes"
+msgstr "მ_ომხმარებლის თემები"
+
+#: gtk-awf/src/awf-qt4.cpp:663 gtk-awf/src/awf-qt4.cpp:2854
+#: gtk-awf/src/awf-qt5.cpp:705 gtk-awf/src/awf-qt5.cpp:2906
+#: gtk-awf/src/awf-qt6.cpp:681 gtk-awf/src/awf-qt6.cpp:2879
+msgid "compiled in %1 with: qt %2.%3.%4"
+msgstr "აგებულია %1-ზე ბიბლიოთეკით: qt %2.%3.%4"
+
+#: gtk-awf/src/awf-adw.c:457
+#, c-format
+msgid ""
+"compiled in %s with: gtk %d.%d.%d, adwaita %d.%d.%d, glib %d.%d.%d, pango %s"
+msgstr ""
+"აგებულია %s-ზე ბიბლიოთეკით: gtk %d.%d.%d, adwaita %d.%d.%d, glib %d.%d.%d, "
+"pango %s"
+
+#: gtk-awf/src/awf-gtk2.c:432 gtk-awf/src/awf-gtk3.c:526
+#: gtk-awf/src/awf-gtk4.c:457
+#, c-format
+msgid "compiled in %s with: gtk %d.%d.%d, glib %d.%d.%d, pango %s"
+msgstr "აგებულია %s-ზე ბიბლიოთეკით: gtk %d.%d.%d, glib %d.%d.%d, pango %s"
+
+#: gtk-awf/src/awf-gtk3.c:514
+#, c-format
+msgid ""
+"compiled in %s with: gtk %d.%d.%d, handy %d.%d.%d, glib %d.%d.%d, pango %s"
+msgstr ""
+"აგებულია %s-ზე ბიბლიოთეკით: gtk %d.%d.%d, handy %d.%d.%d, glib %d.%d.%d, "
+"pango %s"
+
+#: gtk-awf/src/awf-adw.c:3218 gtk-awf/src/awf-gtk2.c:2522
+#: gtk-awf/src/awf-gtk3.c:3121 gtk-awf/src/awf-gtk4.c:3042
+#: gtk-awf/src/awf-qt4.cpp:2853 gtk-awf/src/awf-qt5.cpp:2905
+#: gtk-awf/src/awf-qt6.cpp:2878
+msgid "to reset keyboard shortcuts."
+msgstr "კლავიატურის მალსახმობების ჩამოსაყრელად."
+
+#: gtk-awf/src/awf-adw.c:3231 gtk-awf/src/awf-gtk2.c:2537
+#: gtk-awf/src/awf-gtk3.c:3137 gtk-awf/src/awf-gtk4.c:3058
+#: gtk-awf/src/awf-qt4.cpp:2846 gtk-awf/src/awf-qt5.cpp:2898
+#: gtk-awf/src/awf-qt6.cpp:2871
+msgid "translator-credits"
+msgstr "Ekaterine Papava"
