@@ -1,9 +1,9 @@
 Name:          awf-gtk4
-Version:       4.2.0
+Version:       4.3.0
 Release:       %mkrel 1
 Summary:       Theme preview application for GTK 4
 Summary(fr):   Application d'aperçu de thème pour GTK 4
-License:       GPLv3+
+License:       GPLv3+ and MIT
 Group:         Development/Basic
 URL:           https://github.com/luigifab/awf-extended
 Source0:       %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
@@ -12,7 +12,9 @@ BuildRequires: aspell-fr
 BuildRequires: autoconf
 BuildRequires: automake
 BuildRequires: desktop-file-utils
+BuildRequires: fonts-ttf-dejavu
 BuildRequires: libnotify-devel >= 0.7.0
+BuildRequires: librsvg
 BuildRequires: gcc
 BuildRequires: gettext
 BuildRequires: gtk4-devel
@@ -54,6 +56,7 @@ autoreconf -fi
 %doc README.md
 %{_bindir}/%{name}
 %{_datadir}/applications/%{name}.desktop
+%{_datadir}/metainfo/fr.luigifab.awfgtk4.metainfo.xml
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 %{_datadir}/icons/hicolor/scalable/apps/%{name}.svg
 %{_datadir}/bash-completion/completions/%{name}
@@ -61,6 +64,9 @@ autoreconf -fi
 
 
 %changelog
+* Fri Jan 01 2027 Fabrice Creuzot <code@luigifab.fr> - 4.3.0-1.mga
+- New upstream release
+
 * Tue Jul 07 2026 Fabrice Creuzot <code@luigifab.fr> - 4.2.0-1.mga
 - New upstream release
 - Use make install
@@ -76,11 +82,9 @@ autoreconf -fi
 
 * Fri Aug 08 2025 Fabrice Creuzot <code@luigifab.fr> - 3.1.0-1.mga
 - New upstream release
-- Add support for CSD dialog
 
 * Mon May 05 2025 Fabrice Creuzot <code@luigifab.fr> - 3.0.0-1.mga
 - New upstream release
-- Add support for CSD window
 - Add --enable-only-gtkx and --disable-gtkx options
 
 * Fri Apr 04 2025 Fabrice Creuzot <code@luigifab.fr> - 2.9.0-1.mga
@@ -88,6 +92,8 @@ autoreconf -fi
 
 * Mon Mar 03 2025 Fabrice Creuzot <code@luigifab.fr> - 2.8.1-1.mga
 - Initial Mageia package release (Closes: mbz#32827)
+
+
 
 
 

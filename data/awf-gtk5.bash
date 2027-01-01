@@ -1,4 +1,4 @@
-# Made in ChatGPT and Copilot
+# Made with ChatGPT and Copilot and fixed by Claude Opus 5.5
 # Licensed under the MIT License
 _awf_gtk5_complete() {
 	local cur prev opts all_opts single_opts
@@ -28,16 +28,24 @@ _awf_gtk5_complete() {
 			return 1 # stop
 			;;
 		-s|--screenshot)
-			compopt -o nospace
-			COMPREPLY=( $(compgen -d -- "$cur") )
-			for i in "${!COMPREPLY[@]}"; do
-				COMPREPLY[$i]="${COMPREPLY[$i]}/"
-			done
+			compopt -o filenames
+			local dir
+			while IFS= read -r dir; do
+				COMPREPLY+=("$dir")
+			done < <(compgen -d -- "${2//\\/}")
 			return 0
 			;;
 		-t|--theme)
-			local themes=$(awf-gtk5 -l 2>/dev/null | awk '{$1=$1};1') # trim + handle list
-			COMPREPLY=( $(compgen -W "$themes" -- "$cur") )
+			local theme
+			while IFS= read -r theme; do
+				if [[ "$theme" == "${2//\\/}"* ]]; then
+					if [[ "$cur" == [\"\']* ]]; then
+						COMPREPLY+=("$theme")
+					else
+						COMPREPLY+=("$(printf '%q' "$theme")")
+					fi
+				fi
+			done < <(awf-gtk5 -l 2>/dev/null)
 			return 0
 			;;
 	esac
@@ -76,6 +84,6 @@ _awf_gtk5_complete() {
 	done
 
 	opts=${remaining_opts[*]}
-	COMPREPLY=( $(compgen -W "$opts" -- "$cur") )
+	COMPREPLY=($(compgen -W "$opts" -- "$cur"))
 }
 complete -F _awf_gtk5_complete awf-gtk5

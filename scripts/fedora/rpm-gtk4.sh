@@ -1,9 +1,9 @@
 #!/bin/bash
-# Fedora: sudo dnf install rpmdevtools rpm-sign autoconf automake libnotify-devel gtk4-devel desktop-file-utils aspell-fr enchant2-aspell
+# Fedora: sudo dnf install rpmdevtools rpm-sign autoconf automake libnotify-devel gtk4-devel desktop-file-utils
 # Fedora: configure: error: C compiler cannot create executables? remove and reinstall glibc-devel gcc
 
 cd "$(dirname "$0")" || exit 1
-version="4.2.0"
+version="4.3.0"
 engine="gtk4"
 
 mkdir -p builder ~/rpmbuild/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
@@ -18,12 +18,14 @@ if [ true ]; then
 	spectool -g -R awf-$engine.spec
 else
 	temp=awf-extended-$version
-	mkdir /tmp/$temp
+	mkdir /tmp/$temp || exit 1
 	cp -r ../../* /tmp/$temp/
 	rm -rf /tmp/$temp/scripts/*/builder/
 
 	mv /tmp/$temp builder/
-	cp /usr/share/common-licenses/GPL*3 builder/$temp/LICENSE
+	if [ ! -f builder/$temp/LICENSE ]; then
+		cp /usr/share/common-licenses/GPL*3 builder/$temp/LICENSE
+	fi
 
 	cd builder/
 	tar czf $temp.tar.gz $temp

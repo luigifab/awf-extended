@@ -2,7 +2,7 @@ Source: awf-qt6
 Section: x11
 Priority: optional
 Maintainer: Fabrice Creuzot <code@luigifab.fr>
-Build-Depends: debhelper-compat (= 13), bash-completion, pkgconf, qt6-base-dev
+Build-Depends: debhelper-compat (= 14), bash-completion, librsvg2-bin, pkgconf, qt6-base-dev
 Rules-Requires-Root: no
 Standards-Version: 4.7.4
 Homepage: https://github.com/luigifab/awf-extended
@@ -12,7 +12,7 @@ Vcs-Git: https://github.com/luigifab/awf-extended.git
 Package: awf-qt6
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}
-Recommends: qt6-gtk-platformtheme, qt6-style-globalqss, qt6-translations-l10n, qt6-svg-plugins
+Recommends: qt6-gtk-platformtheme, qt6-style-globalqss, qt6-translations-l10n, qt6-svg-plugins | libqt6svg6
 Suggests: libnotify-bin
 Description: theme preview application for Qt 6
  A widget factory is a theme preview application for GTK and Qt. It

@@ -1,16 +1,16 @@
 Name:          awf-qt6
-Version:       4.2.0
+Version:       4.3.0
 Release:       1%{?dist}
 Summary:       Theme preview application for Qt 6
 Summary(fr):   Application d'aperçu de thème pour Qt 6
-License:       GPL-3.0-or-later
+License:       GPL-3.0-or-later AND MIT
 URL:           https://github.com/luigifab/awf-extended
 Source0:       %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
-BuildRequires: aspell-fr
 BuildRequires: autoconf
 BuildRequires: automake
 BuildRequires: desktop-file-utils
+BuildRequires: librsvg2-tools
 BuildRequires: gcc-c++
 BuildRequires: gettext
 BuildRequires: qt6-qtbase-devel
@@ -20,6 +20,7 @@ Requires:      hicolor-icon-theme
 Recommends:    qt6-globalqss
 Recommends:    qt6-qtsvg
 Suggests:      libnotify >= 0.7.0
+
 
 
 %description %{expand:
@@ -58,18 +59,23 @@ autoreconf -fi
 %{_datadir}/icons/hicolor/scalable/apps/%{name}.svg
 %{bash_completions_dir}/%{name}
 %{_mandir}/man1/%{name}.1*
+%{_metainfodir}/fr.luigifab.awfqt6.metainfo.xml
 
 
 %changelog
+* Fri Jan 01 2027 Fabrice Creuzot <code@luigifab.fr> - 4.3.0-1
+- New upstream release
+
 * Tue Jul 07 2026 Fabrice Creuzot <code@luigifab.fr> - 4.2.0-1
-- New upstream release
-- Use make install
-
-* Tue May 05 2026 Fabrice Creuzot <code@luigifab.fr> - 4.1.0-1
-- New upstream release
-
-* Tue Mar 03 2026 Fabrice Creuzot <code@luigifab.fr> - 4.0.0-1
 - Initial Fedora package release (Closes: rhbz#2428546)
+
+
+
+
+
+
+
+
 
 
 

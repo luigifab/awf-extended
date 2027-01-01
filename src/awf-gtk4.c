@@ -1,8 +1,8 @@
 /**
  * Forked  M/10/03/2020
- * Updated D/21/06/2026
+ * Updated J/24/12/2026
  *
- * Copyright 2020-2026 | Fabrice Creuzot (luigifab) <code~luigifab~fr>
+ * Copyright 2020-2027 | Fabrice Creuzot (luigifab) <code~luigifab~fr>
  * https://github.com/luigifab/awf-extended
  * https://www.luigifab.fr/gtkqt/awf-extended
  *
@@ -26,14 +26,14 @@
  *
  *
  * Translations update:
- *  https://github.com/GNOME/gtk/blob/3.24.50/po/fr.po
+ *  https://github.com/GNOME/gtk/blob/4.24.1/po/fr.po
  *  xgettext --keyword=_app -d awf -o src/awf.pot -k_ -s src/awf-*.c*
  *  msgmerge src/po/fr.po src/awf.pot -o src/po/fr.po
- *  msgfmt src/po/fr.po -o src/fr/LC_MESSAGES/awf.mo
+ *  msgfmt src/po/fr.po -o /usr/share/locale/fr/LC_MESSAGES/awf-gtk4.mo
  *
  * Tested with build.sh (via VirtualBox 7) with:
- *  Debian Testing 64                  (1536 MB) GTK 2.24/3.24/4.22 + GLIB 2.88 + Pango 1.58
- *  Fedora Rawhide 64                  (1536 MB) GTK 2.24/3.24/4.23 + GLIB 2.89 + Pango 1.57
+ *  Debian Testing 64                  (1536 MB) GTK 2.24/3.24/4.24 + GLIB 2.90 + Pango 1.58
+ *  Fedora Rawhide 64                  (1536 MB) GTK 2.24/3.24/4.24 + GLIB 2.90 + Pango 1.58
  *  Ubuntu 26.04 Resolute Raccoon 64   (4096 MB) GTK 2.24/3.24/4.22 + GLIB 2.87 + Pango 1.56
  *  Ubuntu 25.10 Questing Quokka 64    (4096 MB) GTK 2.24/3.24/4.20 + GLIB 2.86 + Pango 1.56
  *  Ubuntu 25.04 Plucky Puffin 64      (4096 MB) GTK 2.24/3.24/4.18 + GLIB 2.84 + Pango 1.56
@@ -58,6 +58,8 @@
  *  Ubuntu 11.10 Oneiric Ocelot 32     (1024 MB) GTK 2.24/3.2  + GLIB 2.30 + Pango 1.29
  *  Ubuntu 11.04 Natty Narwhal 32      (1024 MB) GTK 2.24/3.0  + GLIB 2.28 + Pango 1.28
  *  Windows XP SP3 MinGW/msys          (2048 MB) GTK 2.24 + GLIB 2.28 + Pango 1.29  &  GTK 3.6 + GLIB 2.34 + Pango 1.30
+ *
+ * This source file is working with GTK 4.0+ and GLIB 2.68+ (2.66 like GTK 4.0.0, 2.68 for g_string_replace)
  */
 
 #pragma GCC diagnostic push
@@ -70,11 +72,16 @@
 #include <gtk/gtk.h>
 #include <locale.h>
 #if defined (G_OS_WIN32)
+	#undef _WIN32_WINNT
+	#undef WINVER
+	#define _WIN32_WINNT 0x0501
+	#define WINVER 0x0501
+	#include <windows.h>
 	#include <gdk/win32/gdkwin32.h>
-#elif defined (G_OS_UNIX)
+#elif defined (WITH_LIBNOTIFY)
 	#include <libnotify/notify.h>
 #endif
-#if defined (G_OS_UNIX) && GLIB_CHECK_VERSION (2,30,0)
+#if defined (G_OS_UNIX)
 	#include <glib-unix.h>
 #endif
 #pragma GCC diagnostic pop
@@ -134,8 +141,8 @@ static GHashTable *hash_system_theme = NULL;
 static GHashTable *hash_user_theme = NULL;
 static GList *list_system_theme = NULL;
 static GList *list_user_theme = NULL;
-static GtkWidget *window = NULL, *toolbar = NULL, *toolbarentry = NULL, *toolbarend = NULL, *statusbar = NULL;
-static GtkWidget *headbarCloseLeft = NULL, *headbarCloseRight = NULL, *button15 = NULL, *button16 = NULL;
+static GtkWidget *window = NULL, *toolbar = NULL, *toolbarentry = NULL, *statusbar = NULL;
+static GtkWidget *headbarIconLeft = NULL, *headbarIconRight = NULL, *button15 = NULL, *button16 = NULL, *treescroll = NULL;
 static GtkWidget *progress1 = NULL, *progress2 = NULL, *progress3 = NULL, *progress4 = NULL, *progress8 = NULL, *progress9 = NULL;
 static GtkWidget *scale1 = NULL, *scale2 = NULL, *scale3 = NULL, *scale4 = NULL, *scale5 = NULL, *scale6 = NULL;
 static GtkWidget *levelbar1 = NULL, *levelbar2 = NULL, *levelbar3 = NULL, *levelbar4 = NULL;
@@ -146,11 +153,12 @@ static gchar *current_theme         = NULL;
 static gchar *opt_theme             = NULL;
 static gchar *opt_screenshot        = NULL;
 static gboolean allow_update_values = TRUE;
-static gboolean must_save_accels    = FALSE; // @todo
+static gboolean must_save_accels    = FALSE;
 
 // global functions
-static void awf_load_theme(GHashTable* hashtable, gchar *directory);
-static inline int awf_compare_theme(gconstpointer a, gconstpointer b);
+static gchar* get_versions();
+static void awf_load_themes(GHashTable* hashtable, gchar *directory);
+static inline int awf_sort(gconstpointer a, gconstpointer b);
 static void notify_updated_gtktheme(GSettings *settings, gchar *key);
 static void update_text_direction(int direction);
 static void update_theme(gchar *newTheme);
@@ -164,12 +172,11 @@ static void find_and_update_labels(GtkWidget *widget);
 static gboolean find_and_check_menuradio(GMenuModel *model, gchar *search);
 static gboolean on_sighup(void *data);
 static gboolean take_screenshot();
-static void create_window(gpointer app);
+static void create_window(GtkApplication *app);
 static void create_widgets(GtkWidget *root);
 static void add_to(GtkWidget *root, GtkWidget *widget, gboolean expand, gboolean fill, guint padding, guint spacing);
-static void add_progressbar_and_entrybar();
 static void create_toolbar(GtkWidget *root);
-static void create_combos_entries(GtkWidget *root);
+static void create_entries(GtkWidget *root);
 static void create_spinbuttons(GtkWidget *root);
 static void create_checkbuttons(GtkWidget *root);
 static void create_radiobuttons(GtkWidget *root);
@@ -182,15 +189,19 @@ static void create_frames(GtkWidget *root1, GtkWidget *root2);
 static void create_notebooks(GtkWidget *root1, GtkWidget *root2);
 static void create_notebook_tab(GtkWidget *notebook, gchar *text, GtkWidget *content, gboolean close);
 static void create_treeview(GtkWidget *root);
+static void create_treeview_row(GtkTreeStore *store, int a, gboolean b, gchar *c, gdouble d, gchar *e, gchar *f);
 static void create_scales(GtkWidget *notebook, gchar *text, int position);
 static GtkWidget* create_horizontal_scale(gdouble value, gboolean draw, gboolean inverted, int position);
 static GtkWidget* create_vertical_scale(gdouble value, gboolean draw, gboolean inverted, int position);
 static void create_traditional_menubar(GtkApplication *app, GMenu *root);
+static void create_menu_themes(GMenu *menu, GList *list, gboolean system);
 static void create_menuitem_radio(GMenu *menu, gchar *text, gboolean free1, gchar *group, gboolean free2);
 static void create_menuitem(GtkApplication *app, GMenu *menu, gchar *text, gboolean dsb, gchar *acl, gchar *kmp, gchar *icon, GCallback function);
 static void activate_action(GSimpleAction *action, GVariant *parameter, gpointer data);
 static void accels_load(GtkApplication *app);
-static gboolean accels_change(GtkEventControllerKey *controller, guint keyval, guint keycode, GdkModifierType state);
+static gboolean accels_keypad(GtkEventControllerKey *controller, guint keyval, guint keycode, GdkModifierType state, gpointer data);
+static gboolean accels_change(GtkEventControllerKey *controller, guint keyval, guint keycode, GdkModifierType state, gpointer data);
+static void accels_attach(GtkWidget *widget);
 static void accels_save();
 static void dialog_open();
 static void dialog_save();
@@ -201,6 +212,7 @@ static void dialog_about();
 static void dialog_inspector();
 static void dialog_calendar();
 static void dialog_scales();
+static void show_dialog(GtkWidget *content, int width);
 static gboolean on_scrolltabs(GtkEventControllerScroll *event, double dx, double dy, GtkWidget *widget);
 
 
@@ -208,18 +220,38 @@ static gboolean on_scrolltabs(GtkEventControllerScroll *event, double dx, double
 
 int main(int argc, gchar **argv) {
 
-	awf_debug = g_getenv("AWF_DEBUG") != NULL;
-	awf_trace = g_getenv("AWF_TRACE") != NULL;
+	awf_debug = (g_getenv("AWF_DEBUG") != NULL) && (strcmp(g_getenv("AWF_DEBUG"), "0") != 0);
+	awf_trace = (g_getenv("AWF_TRACE") != NULL) && (strcmp(g_getenv("AWF_TRACE"), "0") != 0);
 
-	const gchar *config = g_getenv("GTK_CSD");
-	if (config && (strcmp(config, "1") == 0))
-		awf_csd = TRUE;
+	current_theme = g_strdup("auto");
+	opt_theme     = g_strdup("auto");
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m main()\n");
 
-	current_theme = g_strdup("auto");
-	opt_theme     = g_strdup("auto");
+	#if defined (G_OS_WIN32)
+		// enable console on Windows
+		if ((awf_debug || awf_trace || (argc > 1)) && AttachConsole(ATTACH_PARENT_PROCESS)) {
+			SetConsoleOutputCP(CP_UTF8);
+			if (GetFileType(GetStdHandle(STD_OUTPUT_HANDLE)) == FILE_TYPE_UNKNOWN)
+				freopen("CONOUT$", "w", stdout);
+			if (GetFileType(GetStdHandle(STD_ERROR_HANDLE)) == FILE_TYPE_UNKNOWN)
+				freopen("CONOUT$", "w", stderr);
+		}
+
+		// enable ANSI/VT colors on Windows
+		#ifndef ENABLE_VIRTUAL_TERMINAL_PROCESSING
+		#define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004
+		#endif
+		HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+		DWORD mode = 0;
+		if ((hOut != INVALID_HANDLE_VALUE) && GetConsoleMode(hOut, &mode))
+			SetConsoleMode(hOut, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+	#endif
+
+	const gchar *config = g_getenv("GTK_CSD");
+	if (config && (strcmp(config, "1") == 0))
+		awf_csd = TRUE;
 
 	int opt = 0, status = 0;
 	hash_system_theme = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
@@ -227,36 +259,50 @@ int main(int argc, gchar **argv) {
 	GList *iterator = NULL;
 	gchar *directory;
 
+	#if defined (G_OS_WIN32)
+		gchar *prefix = g_win32_get_package_installation_directory_of_module(NULL);
+		directory = g_build_filename(prefix, "share", "glib-2.0", "schemas", NULL);
+		g_setenv("GSETTINGS_SCHEMA_DIR", directory, TRUE);
+		g_free(directory);
+		// disable autolaunch of dbus session
+		if (!g_getenv("DBUS_SESSION_BUS_ADDRESS"))
+			g_setenv("DBUS_SESSION_BUS_ADDRESS", "", TRUE);
+	#endif
+
 	// load available system themes (/usr/local/share/themes && /usr/share/themes)
 	const char *const *dirs = g_get_system_data_dirs();
 	for (opt = 0; dirs[opt]; opt++) {
 		directory = g_build_filename(dirs[opt], "themes", NULL);
-		awf_load_theme(hash_system_theme, directory);
+		awf_load_themes(hash_system_theme, directory);
 		g_free(directory);
 	}
 
 	g_hash_table_replace(hash_system_theme, g_strdup("Adwaita"), g_strdup("Adwaita")); // bolos
+	g_hash_table_replace(hash_system_theme, g_strdup("Adwaita-dark"), g_strdup("Adwaita-dark")); // bolos
 	g_hash_table_remove(hash_system_theme, "Default");
 	g_hash_table_remove(hash_system_theme, "Emacs");
-	list_system_theme = g_list_sort(g_hash_table_get_keys(hash_system_theme), (GCompareFunc) awf_compare_theme);
+	list_system_theme = g_list_sort(g_hash_table_get_keys(hash_system_theme), (GCompareFunc) awf_sort);
 
-	// load available user themes (HOME/.local/share/themes && HOME/.themes)
+	// load available user themes (<home>/.local/share/themes && <home>/.themes)
 	directory = g_build_filename(g_get_user_data_dir(), "themes", NULL);
-	awf_load_theme(hash_user_theme, directory);
+	awf_load_themes(hash_user_theme, directory);
 	g_free(directory);
 
 	directory = g_build_filename(g_get_home_dir(), ".themes", NULL);
-	awf_load_theme(hash_user_theme, directory);
+	awf_load_themes(hash_user_theme, directory);
 	g_free(directory);
 
-	list_user_theme = g_list_sort(g_hash_table_get_keys(hash_user_theme), (GCompareFunc) awf_compare_theme);
+	list_user_theme = g_list_sort(g_hash_table_get_keys(hash_user_theme), (GCompareFunc) awf_sort);
 
-	// locale
+	// gtk/awf locale
 	setlocale(LC_ALL, "");
 	#if defined (G_OS_WIN32)
-		directory = g_build_filename("share", "locale", NULL);
+		directory = g_build_filename(prefix, "share", "locale", NULL);
 		bindtextdomain(GETTEXT_PACKAGE, directory);
 		g_free(directory);
+		g_free(prefix);
+	#else
+		bindtextdomain(GETTEXT_PACKAGE, LOCALEDIR);
 	#endif
 	bind_textdomain_codeset(GETTEXT_PACKAGE, "UTF-8");
 	textdomain(GETTEXT_PACKAGE);
@@ -264,6 +310,8 @@ int main(int argc, gchar **argv) {
 	// init
 	static struct option options[] = {
 		{"help",        no_argument, NULL, 'x'},
+		{"help-all",    no_argument, NULL, 'x'},
+		{"help-gapplication", no_argument, NULL, 'x'},
 		{"version",     no_argument, NULL, 'v'},
 		{"list",        no_argument, NULL, 'l'},
 		{"theme",       required_argument, NULL, 't'},
@@ -273,8 +321,8 @@ int main(int argc, gchar **argv) {
 		{NULL, 0, NULL, 0}
 	};
 
-	gchar *cVersion, *t1, *t2, *t3, *t4;
-	while ((opt = getopt_long(argc, argv, "hvlt:s:xyz", options, NULL)) != -1) {
+	gchar *t1, *t2, *t3;
+	while ((opt = getopt_long(argc, argv, "hvlt:s:", options, NULL)) != -1) {
 		switch (opt) {
 			// --version -v
 			case 'v':
@@ -282,16 +330,23 @@ int main(int argc, gchar **argv) {
 				return status;
 			// --list -l
 			case 'l':
-				for (iterator = list_system_theme; iterator; iterator = iterator->next)
+				for (iterator = list_system_theme; iterator; iterator = iterator->next) {
+					if (!g_hash_table_lookup(hash_user_theme, iterator->data))
+						g_printf("%s\n", (gchar*) iterator->data);
+				}
+				for (iterator = list_user_theme; iterator; iterator = iterator->next) {
 					g_printf("%s\n", (gchar*) iterator->data);
-				for (iterator = list_user_theme; iterator; iterator = iterator->next)
-					g_printf("%s\n", (gchar*) iterator->data);
+				}
 				return status;
 			// --theme <theme> -t <theme>
 			case 't':
 				if (g_hash_table_lookup(hash_system_theme, optarg) || g_hash_table_lookup(hash_user_theme, optarg)) {
+					g_unsetenv("GTK_THEME");
 					g_free(opt_theme);
 					opt_theme = g_strdup(optarg);
+				}
+				else {
+					g_printf("\033[1;31m[warn]\033[00m unknown theme: %s\n", optarg);
 				}
 				break;
 			// --screenshot <filename> -s <filename>
@@ -306,24 +361,13 @@ int main(int argc, gchar **argv) {
 			case 'z':
 				current_direction = 2; // GTK_TEXT_DIR_RTL
 				break;
-			// --help (via GtkApplication) -h
-			// --help/x supported by GTK 4.x
+			// --help (via GtkApplication, supported by GTK 4.x)
 			case 'x':
+				break;
+			// -h
 			case 'h':
 			default:
-				if (opt == 'x')
-					break;
-				#ifdef __STDC_VERSION__
-					if      (__STDC_VERSION__ >= 202311L) cVersion = "C23";
-					else if (__STDC_VERSION__ >= 201710L) cVersion = "C17";
-					else if (__STDC_VERSION__ >= 201112L) cVersion = "C11";
-					else if (__STDC_VERSION__ >= 199901L) cVersion = "C99";
-					else if (__STDC_VERSION__ >= 199409L) cVersion = "C95";
-					else                                  cVersion = "C (unknown)";
-				#else
-					cVersion = "C89/C90";
-				#endif
-				g_printf("%s\n\n  %s %s\n  %s %s\n  %s %s\n  %s %s\n  %s %s\n  %s %s\n\n%s\n%s\n",
+				g_printf("%s\n\n  %s %s\n  %s %s\n  %s %s\n  %s %s\n  %s %s\n  %s %s\n\n%s\n",
 					t1 = g_strdup_printf(_app("A widget factory - GTK %d.%d"), GTK_MAJOR_VERSION, GTK_MINOR_VERSION),
 					"-v            ", _app("Show version number."),
 					"-l            ", _app("List available themes."),
@@ -331,30 +375,17 @@ int main(int argc, gchar **argv) {
 					"-s <filename> ", t2 = g_strdup_printf(_app("Run and save a screenshot on %s (PNG)."), "SIGHUP"),
 					"--ltr         ", _app("Run with text from left to right (Left-To-Right)."),
 					"--rtl         ", _app("Run with text from right to left (Right-To-Left)."),
-					t3 = g_strdup_printf(_app("compiled in %s with gtk %d.%d.%d and glib %d.%d.%d and pango %s"),
-						cVersion,
-						GTK_MAJOR_VERSION, GTK_MINOR_VERSION, GTK_MICRO_VERSION,
-						GLIB_MAJOR_VERSION, GLIB_MINOR_VERSION, GLIB_MICRO_VERSION,
-						PANGO_VERSION_STRING),
-					t4 = g_strdup_printf(_app(" started with gtk %d.%d.%d and glib %d.%d.%d and pango %s"),
-						gtk_get_major_version(), gtk_get_minor_version(), gtk_get_micro_version(),
-						glib_major_version, glib_minor_version, glib_micro_version,
-						pango_version_string())
+					t3 = get_versions()
 				);
 				g_free(t1);
 				g_free(t2);
 				g_free(t3);
-				g_free(t4);
-				return status;
+				return (opt == '?') ? 1 : status;
 		}
 	}
 
 	// create and show window
-	#if defined (G_OS_WIN32)
-		g_setenv("GSETTINGS_SCHEMA_DIR", ".", TRUE);
-	#endif
-
-	GtkApplication *app = gtk_application_new("org.gtk.awf", G_APPLICATION_NON_UNIQUE);
+	GtkApplication *app = gtk_application_new("fr.luigifab.awfgtk4", G_APPLICATION_NON_UNIQUE);
 	g_signal_connect(app, "activate", G_CALLBACK(create_window), NULL);
 
 	// --version -v
@@ -376,11 +407,11 @@ int main(int argc, gchar **argv) {
 	g_free(text);
 
 	// --ltr
-	g_application_add_main_option(G_APPLICATION(app), "ltr", 'y', G_OPTION_FLAG_IN_MAIN, G_OPTION_ARG_NONE,
+	g_application_add_main_option(G_APPLICATION(app), "ltr", 0, G_OPTION_FLAG_IN_MAIN, G_OPTION_ARG_NONE,
 		_app("Run with text from left to right (Left-To-Right)."), NULL);
 
 	// --rtl
-	g_application_add_main_option(G_APPLICATION(app), "rtl", 'z', G_OPTION_FLAG_IN_MAIN, G_OPTION_ARG_NONE,
+	g_application_add_main_option(G_APPLICATION(app), "rtl", 0, G_OPTION_FLAG_IN_MAIN, G_OPTION_ARG_NONE,
 		_app("Run with text from right to left (Right-To-Left)."), NULL);
 
 	g_application_register(G_APPLICATION(app), NULL, NULL);
@@ -409,10 +440,41 @@ static void quit() {
 	g_application_quit(g_application_get_default());
 }
 
-static void awf_load_theme(GHashTable* hashtable, gchar *directory) {
+static gchar* get_versions() {
+
+	gchar *cVersion, *compiled, *started, *result;
+	#ifdef __STDC_VERSION__
+		if      (__STDC_VERSION__ >= 202311L) cVersion = "C23";
+		else if (__STDC_VERSION__ >= 201710L) cVersion = "C17";
+		else if (__STDC_VERSION__ >= 201112L) cVersion = "C11";
+		else if (__STDC_VERSION__ >= 199901L) cVersion = "C99";
+		else if (__STDC_VERSION__ >= 199409L) cVersion = "C95";
+		else                                  cVersion = "C??";
+	#else
+		cVersion = "C89/C90";
+	#endif
+
+	compiled = g_strdup_printf(_app("compiled in %s with: gtk %d.%d.%d, glib %d.%d.%d, pango %s"),
+		cVersion,
+		GTK_MAJOR_VERSION, GTK_MINOR_VERSION, GTK_MICRO_VERSION,
+		GLIB_MAJOR_VERSION, GLIB_MINOR_VERSION, GLIB_MICRO_VERSION,
+		PANGO_VERSION_STRING);
+	started = g_strdup_printf(_app(" started with: gtk %d.%d.%d, glib %d.%d.%d, pango %s"),
+		gtk_get_major_version(), gtk_get_minor_version(), gtk_get_micro_version(),
+		glib_major_version, glib_minor_version, glib_micro_version,
+		pango_version_string());
+
+	result = g_strdup_printf("%s\n%s", compiled, started);
+	g_free(compiled);
+	g_free(started);
+
+	return result;
+}
+
+static void awf_load_themes(GHashTable* hashtable, gchar *directory) {
 
 	if (awf_trace)
-		g_printf("\033[36m[trace]\033[00m awf_load_theme(%s)\n", directory);
+		g_printf("\033[36m[trace]\033[00m awf_load_themes(%s)\n", directory);
 
 	if (g_file_test(directory, G_FILE_TEST_IS_DIR)) {
 
@@ -423,21 +485,21 @@ static void awf_load_theme(GHashTable* hashtable, gchar *directory) {
 		if (dir) {
 			const gchar *theme;
 			while ((theme = g_dir_read_name(dir)) != NULL) {
-				gchar *themePath = g_build_filename(directory, theme, GTK_DIRNAME, NULL);
-				if (g_file_test(themePath, G_FILE_TEST_IS_DIR))
+				gchar *file = g_build_filename(directory, theme, GTK_DIRNAME, "gtk.css", NULL);
+				if (g_file_test(file, G_FILE_TEST_IS_REGULAR))
 					g_hash_table_replace(hashtable, g_strdup(theme), g_strdup(theme));
-				g_free(themePath);
+				g_free(file);
 			}
 			g_dir_close(dir);
 		}
 	}
 }
 
-static inline int awf_compare_theme(gconstpointer a, gconstpointer b) {
+static inline int awf_sort(gconstpointer a, gconstpointer b) {
 	return g_ascii_strcasecmp((gchar*) a, (gchar*) b); //g_strcmp0((gchar*) a, (gchar*) b);
 }
 
-static void notify_updated_gtktheme(GSettings *settings, gchar *key) { // ok
+static void notify_updated_gtktheme(GSettings *settings, gchar *key) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m notify_updated_gtktheme(%s)\n", key);
@@ -451,27 +513,27 @@ static void notify_updated_gtktheme(GSettings *settings, gchar *key) { // ok
 		find_and_check_menuradio(gtk_application_get_menubar(GTK_APPLICATION(g_application_get_default())), newTheme);
 		g_free(newTheme);
 	}
-	else if (headbarCloseLeft && headbarCloseRight) {
+	else if (headbarIconLeft && headbarIconRight) {
 
-		gboolean closeLeft = FALSE, closeRight = FALSE; // minimize, maximize, close, icon, menu
+		gboolean iconLeft = FALSE, iconRight = FALSE; // minimize, maximize, close, icon, menu
 		gchar *tokens = g_settings_get_string(settings, key);
 
 		if (tokens) {
 			if (g_str_has_prefix(tokens, "icon") || g_str_has_prefix(tokens, "menu"))
-				closeLeft = TRUE;
+				iconLeft = TRUE;
 			else if (g_str_has_suffix(tokens, "icon") || g_str_has_suffix(tokens, "menu"))
-				closeRight = TRUE;
+				iconRight = TRUE;
 			if (awf_debug)
-				g_printf("\033[33m[debug]\033[00m headerbar_tokens: %s %d %d\n", tokens, closeLeft, closeRight);
+				g_printf("\033[33m[debug]\033[00m headerbar_tokens: %s left:%d right:%d\n", tokens, iconLeft, iconRight);
 			g_free(tokens);
 		}
 
-		gtk_widget_set_visible(headbarCloseLeft, closeLeft);
-		gtk_widget_set_visible(headbarCloseRight, closeRight);
+		gtk_widget_set_visible(headbarIconLeft, iconLeft);
+		gtk_widget_set_visible(headbarIconRight, iconRight);
 	}
 }
 
-static void update_text_direction(int direction) { // ok
+static void update_text_direction(int direction) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m update_text_direction()\n");
@@ -502,9 +564,15 @@ static void update_text_direction(int direction) { // ok
 		current_direction = 2;
 		gtk_widget_set_default_direction(current_direction);
 	}
+
+	// reset treeview scroll
+	if (treescroll) {
+		gtk_adjustment_set_value(gtk_scrolled_window_get_hadjustment(GTK_SCROLLED_WINDOW(treescroll)), (current_direction == 2) ? 2345 : 0);
+		gtk_adjustment_set_value(gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(treescroll)), 0);
+	}
 }
 
-static void update_theme(gchar *newTheme) { // ok
+static void update_theme(gchar *newTheme) {
 
 	if (!newTheme)
 		return;
@@ -519,6 +587,8 @@ static void update_theme(gchar *newTheme) { // ok
 		g_object_set(gtk_settings_get_default(), "gtk-theme-name", "Default", NULL);
 		g_usleep(G_USEC_PER_SEC / 2);
 		g_object_set(gtk_settings_get_default(), "gtk-theme-name", current_theme, NULL);
+		g_object_notify(G_OBJECT(gtk_settings_get_default()), "gtk-theme-name");
+
 		gtk_window_set_default_size(GTK_WINDOW(window), 50, 50);
 
 		if (opt_screenshot) {
@@ -544,9 +614,17 @@ static void update_theme(gchar *newTheme) { // ok
 	}
 	else if (strcmp(newTheme, "auto") == 0) {
 
-		g_free(current_theme);
-		g_object_get(gtk_settings_get_default(), "gtk-theme-name", &current_theme, NULL);
-		gtk_window_set_default_size(GTK_WINDOW(window), 50, 50);
+		if (g_getenv("GTK_THEME")) {
+			g_free(current_theme);
+			current_theme = g_strdup(g_getenv("GTK_THEME"));
+			gtk_window_set_default_size(GTK_WINDOW(window), 50, 50);
+			g_unsetenv("GTK_THEME");
+		}
+		else {
+			g_free(current_theme);
+			g_object_get(gtk_settings_get_default(), "gtk-theme-name", &current_theme, NULL);
+			gtk_window_set_default_size(GTK_WINDOW(window), 50, 50);
+		}
 
 		if (awf_debug)
 			g_printf("\033[33m[debug]\033[00m update_theme_after2: %s\n", current_theme);
@@ -554,8 +632,12 @@ static void update_theme(gchar *newTheme) { // ok
 	else if (strcmp(newTheme, current_theme) != 0) {
 
 		g_free(current_theme);
+		#if GTK_CHECK_VERSION (4,20,0)
+			g_object_notify(G_OBJECT(gtk_settings_get_default()), "gtk-interface-color-scheme");
+		#endif
 		g_object_set(gtk_settings_get_default(), "gtk-theme-name", newTheme, NULL); // @todo? useless for notify_updated_gtktheme
 		g_object_get(gtk_settings_get_default(), "gtk-theme-name", &current_theme, NULL);
+		g_object_notify(G_OBJECT(gtk_settings_get_default()), "gtk-theme-name");
 
 		while (g_main_context_pending(NULL))
 			g_main_context_iteration(NULL, FALSE);
@@ -570,7 +652,7 @@ static void update_theme(gchar *newTheme) { // ok
 	}
 }
 
-static void update_statusbar(gchar *message) { // ok
+static void update_statusbar(gchar *message) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m update_statusbar(%s)\n", message);
@@ -598,7 +680,7 @@ static void update_statusbar(gchar *message) { // ok
 	}
 }
 
-static void update_values(GtkRange *range) { // ok
+static void update_values(GtkRange *range) {
 
 	if (allow_update_values) {
 
@@ -645,17 +727,16 @@ static void update_values(GtkRange *range) { // ok
 	}
 }
 
-static void update_widgets() { // ok
+static void update_widgets() {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m update_widgets()\n");
 
-	// function called when user click on [+] toolbar button
-	// when toggle = true, the [+] toolbar button is NOT checked
+	// function called when the user clicks on [+] or [-] toolbar buttons
+	// the button state is already changed, toggle = true when the [+] toolbar button is checked
 	gboolean toggle = gtk_notebook_get_scrollable(GTK_NOTEBOOK(notebook1));
 
-	// via add_progressbar_and_entrybar
-	// show progressbar in toolbar and statusbar when [+] toolbar button is NOT checked
+	// show progressbar and entry in toolbar and progressbar in statusbar when [+] toolbar button is NOT checked
 	if (toggle) {
 		gtk_widget_set_visible(progress8, FALSE);
 		gtk_widget_set_visible(progress9, FALSE);
@@ -690,10 +771,10 @@ static void update_widgets() { // ok
 
 	// marks
 	gtk_scale_clear_marks(GTK_SCALE(scale5));
-	update_marks(GTK_SCALE(scale5), !toggle, GTK_POS_LEFT);
+	update_marks(GTK_SCALE(scale5), !toggle, (current_direction == 2) ? GTK_POS_RIGHT : GTK_POS_LEFT);
 
 	gtk_scale_clear_marks(GTK_SCALE(scale6));
-	update_marks(GTK_SCALE(scale6), !toggle, GTK_POS_RIGHT);
+	update_marks(GTK_SCALE(scale6), !toggle, (current_direction == 2) ? GTK_POS_LEFT : GTK_POS_RIGHT);
 
 	// scrollable or not
 	gtk_notebook_set_scrollable(GTK_NOTEBOOK(notebook1), !toggle);
@@ -733,12 +814,12 @@ static void clear_entry(GtkEntry *entry) {
 	gtk_editable_set_text(GTK_EDITABLE(entry), "");
 }
 
-static void display_notification() { // ok
+static void display_notification() {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m display_notification()\n");
 
-	#if defined (G_OS_UNIX)
+	#if defined (WITH_LIBNOTIFY)
 		if (notify_init(GETTEXT_PACKAGE)) {
 			// Ubuntu 11.04 with libnotify-dev 0.5.x, so you must use libnotify-dev 0.7.x from Ubuntu 11.10
 			NotifyNotification *notif = notify_notification_new(GETTEXT_PACKAGE, _app("A widget factory is a theme preview application for GTK and Qt. It displays the various widget types in a single window allowing to see the visual effect of the applied theme."), "dialog-information");
@@ -816,46 +897,73 @@ static gboolean find_and_check_menuradio(GMenuModel *model, gchar *search) { // 
 	return FALSE;
 }
 
-static gboolean on_sighup(void *data) { // ok
+static gboolean on_sighup(void *data) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m on_sighup()\n");
 
 	update_theme("refresh");
 
-	#if defined (G_SOURCE_CONTINUE)
-		return G_SOURCE_CONTINUE;
-	#else
-		return TRUE; // glib < 2.32
-	#endif
+	return G_SOURCE_CONTINUE;
 }
 
-static gboolean take_screenshot() { // ok (without window borders)
+static gboolean take_screenshot() { // without window borders
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m take_screenshot()\n");
 
 	gboolean result = FALSE;
+	graphene_rect_t bounds;
 	GdkPaintable *paintable = gtk_widget_paintable_new(window);
-	int width = gdk_paintable_get_intrinsic_width(paintable), height = gdk_paintable_get_intrinsic_height(paintable);
+	int width = gdk_paintable_get_intrinsic_width(paintable), height = gdk_paintable_get_intrinsic_height(paintable), top = 0;
 
+	G_GNUC_BEGIN_IGNORE_DEPRECATIONS // GTK 4.10+
+	GtkBorder padding = { 0 };
+	GtkStyleContext *context = gtk_widget_get_style_context(GTK_WIDGET(window));
+	G_GNUC_END_IGNORE_DEPRECATIONS
+
+	if (awf_csd) {
+		// remove headerbar and extra spaces for screenshot
+		GtkWidget *child = gtk_window_get_child(GTK_WINDOW(window));
+		if (gtk_widget_compute_bounds(child, window, &bounds)) {
+			width  = (int) (bounds.origin.x + bounds.size.width);
+			height = (int) (bounds.origin.y + bounds.size.height);
+		}
+
+		// find the window padding
+		gtk_style_context_get_padding(context, &padding);
+	}
+
+	// action
 	GtkSnapshot *snapshot = gtk_snapshot_new();
 	G_GNUC_BEGIN_IGNORE_DEPRECATIONS // GTK 4.10+
-	gtk_snapshot_render_background(snapshot, gtk_widget_get_style_context(GTK_WIDGET(window)), 0, 0, (double)width, (double)height);
+	gtk_snapshot_render_background(snapshot, context,
+		-padding.left, -padding.top,
+		width + padding.left + padding.right, height + padding.top + padding.bottom);
 	G_GNUC_END_IGNORE_DEPRECATIONS
+
 	GTK_WIDGET_GET_CLASS(GTK_WIDGET(window))->snapshot(GTK_WIDGET(window), snapshot);
 	GskRenderNode *node = gtk_snapshot_free_to_node(snapshot);
 
 	if (node) {
+		// remove headerbar from screenshot
+		GtkWidget *titlebar = gtk_window_get_titlebar(GTK_WINDOW(window));
+		if (titlebar && gtk_widget_get_visible(titlebar) && gtk_widget_compute_bounds(titlebar, window, &bounds))
+			top = (int) (bounds.origin.y + bounds.size.height);
+
 		GskRenderer *renderer = gtk_native_get_renderer(GTK_NATIVE(window));
-		graphene_rect_t bounds = GRAPHENE_RECT_INIT(0, 0, (float)width, (float)height);
+		bounds = GRAPHENE_RECT_INIT(0, (float) top, (float) width, (float) (height - top));
 		GdkTexture *texture = gsk_renderer_render_texture(renderer, node, &bounds);
 		result = gdk_texture_save_to_png(texture, opt_screenshot);
+
+		if (!result)
+			g_printf("\033[1;31m[error]\033[00m screenshot error: save width=%d height=%d\n", width, height - top);
+
 		g_object_unref(texture);
 		gsk_render_node_unref(node);
 	}
 	else {
-		g_printf("\033[1;31m[error]\033[00m screenshot error: width=%d height=%d image=%p\n", width, height, node);
+		g_printf("\033[1;31m[error]\033[00m screenshot error: node width=%d height=%d node=%p\n", width, height, node);
 	}
 
 	g_object_unref(paintable);
@@ -866,7 +974,7 @@ static gboolean take_screenshot() { // ok (without window borders)
 
 // layout and widgets
 
-static void create_window(gpointer app) {
+static void create_window(GtkApplication *app) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m create_window()\n");
@@ -877,11 +985,11 @@ static void create_window(gpointer app) {
 	}
 
 	GtkWidget *vboxWindow, *widgets;
-	gboolean closeLeft = FALSE, closeRight = FALSE;
-	gchar *text, *value;
+	gboolean iconLeft = FALSE, iconRight = FALSE;
+	gchar *text;
 
 	// window
-	window = gtk_application_window_new(GTK_APPLICATION(app));
+	window = gtk_application_window_new(app);
 	gtk_widget_set_name(GTK_WIDGET(window), "AwfMainWindow");
 	gtk_window_set_icon_name(GTK_WINDOW(window), GETTEXT_PACKAGE);
 
@@ -890,10 +998,7 @@ static void create_window(gpointer app) {
 	g_free(text);
 
 	// theme auto or from command line
-	if (strcmp(current_theme, opt_theme) != 0)
-		update_theme(opt_theme);
-	else
-		update_theme(current_theme);
+	update_theme(opt_theme);
 
 	if (current_direction == 0)
 		current_direction = (gtk_widget_get_default_direction() == GTK_TEXT_DIR_LTR) ? 1 : 2;
@@ -902,37 +1007,37 @@ static void create_window(gpointer app) {
 	vboxWindow = BOXV;
 	gtk_window_set_child(GTK_WINDOW(window), vboxWindow);
 
+		// menubar
 		GMenu *gmm = g_menu_new();
 		create_traditional_menubar(app, gmm);
 		gtk_application_set_menubar(app, G_MENU_MODEL(gmm));
 		gtk_application_window_set_show_menubar(GTK_APPLICATION_WINDOW(window), TRUE);
 
+		// headerbar
 		if (awf_csd) {
+
 			// enable CSD for dialogs
-			// except for custom dialogs
 			g_object_set(gtk_settings_get_default(), "gtk-dialogs-use-header", TRUE, NULL);
 
 			gtk_window_set_decorated(GTK_WINDOW(window), TRUE);
-
-			GtkWidget *button;
-			GtkWidget *headerbar = gtk_header_bar_new();
+			GtkWidget *headerbar = gtk_header_bar_new(), *button;
 			gtk_header_bar_set_show_title_buttons(GTK_HEADER_BAR(headerbar), TRUE);
 
 			gchar *tokens; // minimize, maximize, close, icon, menu
 			g_object_get(gtk_widget_get_settings(headerbar), "gtk-decoration-layout", &tokens, NULL);
 			if (g_str_has_prefix(tokens, "icon") || g_str_has_prefix(tokens, "menu"))
-				closeLeft = TRUE;
+				iconLeft = TRUE;
 			else if (g_str_has_suffix(tokens, "icon") || g_str_has_suffix(tokens, "menu"))
-				closeRight = TRUE;
+				iconRight = TRUE;
 			if (awf_debug)
-				g_printf("\033[33m[debug]\033[00m headerbar_tokens: %s %d %d\n", tokens, closeLeft, closeRight);
+				g_printf("\033[33m[debug]\033[00m headerbar_tokens: %s left:%d right:%d\n", tokens, iconLeft, iconRight);
 			g_free(tokens);
 
 			// left
-			headbarCloseLeft = gtk_image_new_from_icon_name(GETTEXT_PACKAGE);
-			gtk_widget_add_css_class(headbarCloseLeft, "app-icon");
-			gtk_widget_set_visible(headbarCloseLeft, closeLeft);
-			gtk_header_bar_pack_start(GTK_HEADER_BAR(headerbar), headbarCloseLeft);
+			headbarIconLeft = gtk_image_new_from_icon_name(GETTEXT_PACKAGE);
+			gtk_widget_add_css_class(headbarIconLeft, "app-icon");
+			gtk_widget_set_visible(headbarIconLeft, iconLeft);
+			gtk_header_bar_pack_start(GTK_HEADER_BAR(headerbar), headbarIconLeft);
 
 			button = gtk_menu_button_new();
 			gtk_menu_button_set_menu_model(GTK_MENU_BUTTON(button), G_MENU_MODEL(gmm));
@@ -950,10 +1055,10 @@ static void create_window(gpointer app) {
 			gtk_header_bar_pack_start(GTK_HEADER_BAR(headerbar), button);
 
 			// right
-			headbarCloseRight = gtk_image_new_from_icon_name(GETTEXT_PACKAGE);
-			gtk_widget_add_css_class(headbarCloseRight, "app-icon");
-			gtk_widget_set_visible(headbarCloseRight, closeRight);
-			gtk_header_bar_pack_end(GTK_HEADER_BAR(headerbar), headbarCloseRight);
+			headbarIconRight = gtk_image_new_from_icon_name(GETTEXT_PACKAGE);
+			gtk_widget_add_css_class(headbarIconRight, "app-icon");
+			gtk_widget_set_visible(headbarIconRight, iconRight);
+			gtk_header_bar_pack_end(GTK_HEADER_BAR(headerbar), headbarIconRight);
 
 			button = gtk_menu_button_new();
 			gtk_menu_button_set_menu_model(GTK_MENU_BUTTON(button), G_MENU_MODEL(gmm));
@@ -975,37 +1080,49 @@ static void create_window(gpointer app) {
 
 		g_object_unref(gmm);
 
+		// toolbar
 		toolbar = BOXH;
 		gtk_widget_add_css_class(toolbar, "primary-toolbar");
-		create_toolbar(toolbar);
 		//add_to(vboxWindow, toolbar, FALSE, FALSE, 0, 0);
 		gtk_box_append(GTK_BOX(vboxWindow), toolbar);
+			create_toolbar(toolbar);
 
+		// widgets
 		widgets = BOXV;
 		add_to(vboxWindow, widgets, TRUE, TRUE, 0, 0);
 			create_widgets(widgets);
 
+		// statusbar
 		G_GNUC_BEGIN_IGNORE_DEPRECATIONS // GTK 4.10+
 		statusbar = gtk_statusbar_new();
-		GtkCssProvider *provider = gtk_css_provider_new();
-		gtk_css_provider_load_from_data(provider,
-			"@keyframes statusbarflash {"
-			"  0%   { background-color: yellow; }"
-			"  100% { background-color: transparent; }"
-			"}"
-			"#AwfMainWindow statusbar.flash {"
-			"  animation: statusbarflash 1s ease-out forwards;"
-			"}"
-		, -1);
-		gtk_style_context_add_provider_for_display(gdk_display_get_default(), GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_FALLBACK);
-		g_object_unref(provider);
-		G_GNUC_END_IGNORE_DEPRECATIONS
-		// via add_progressbar_and_entrybar
-		// for the progressbar of the statusbar, before adding statusbar
 		gtk_widget_set_halign(gtk_widget_get_first_child(statusbar), GTK_ALIGN_FILL); // statusbar > box
 		gtk_widget_set_hexpand(gtk_widget_get_first_child(statusbar), TRUE);          // statusbar > box
 		gtk_widget_set_hexpand(gtk_widget_get_first_child(gtk_widget_get_first_child(statusbar)), TRUE); // statusbar > box > label
 		add_to(vboxWindow, statusbar, FALSE, FALSE, 0, 0);
+
+			progress9 = gtk_progress_bar_new();
+			gtk_widget_set_size_request(progress9, 140, 1);
+			gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(progress9), 0);
+			gtk_orientable_set_orientation(GTK_ORIENTABLE(progress9), GTK_ORIENTATION_HORIZONTAL);
+			gtk_widget_set_visible(progress9, FALSE);
+			gtk_widget_set_valign(progress9, GTK_ALIGN_CENTER);
+			gtk_widget_set_halign(progress9, GTK_ALIGN_END);
+			gtk_widget_set_hexpand(progress9, TRUE);
+			gtk_widget_insert_after(progress9, gtk_widget_get_first_child(statusbar), gtk_widget_get_first_child(gtk_widget_get_first_child(statusbar))); // statusbar > box > label, statusbar > box > progressbar
+
+			GtkCssProvider *provider = gtk_css_provider_new();
+			gtk_css_provider_load_from_data(provider,
+				"@keyframes statusbarflash {"
+				"  0%   { background-color: #" AWF_COLOR "; }"
+				"  100% { background-color: transparent; }"
+				"}"
+				"#AwfMainWindow statusbar.flash {"
+				"  animation: statusbarflash 1s ease-out forwards;"
+				"}"
+			, -1);
+			gtk_style_context_add_provider_for_display(gdk_display_get_default(), GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_FALLBACK);
+			g_object_unref(provider);
+			G_GNUC_END_IGNORE_DEPRECATIONS
 
 		text = g_strdup_printf(_app("Theme %s loaded."), current_theme);
 		update_statusbar(text);
@@ -1015,42 +1132,59 @@ static void create_window(gpointer app) {
 	update_text_direction(current_direction);
 	g_signal_connect(window, "destroy", G_CALLBACK(quit), NULL);
 
-	#if defined (G_OS_UNIX) && GLIB_CHECK_VERSION (2,30,0)
+	#if defined (G_OS_UNIX)
 		g_unix_signal_add(SIGHUP, on_sighup, NULL);
 	#endif
 
-	#if defined (G_OS_UNIX) && GLIB_CHECK_VERSION (2,32,0)
-		if (g_settings_schema_source_lookup(g_settings_schema_source_get_default(), value = "org.gnome.desktop.interface", FALSE))
-			g_signal_connect(g_settings_new(value), "changed::gtk-theme", G_CALLBACK(notify_updated_gtktheme), NULL);
-		if (g_settings_schema_source_lookup(g_settings_schema_source_get_default(), value = "org.mate.interface", FALSE))
-			g_signal_connect(g_settings_new(value), "changed::gtk-theme", G_CALLBACK(notify_updated_gtktheme), NULL);
+	#if defined (G_OS_UNIX)
+		GSettingsSchema *schema;
+		GSettingsSchemaSource *source = g_settings_schema_source_get_default();
+		gchar *value;
 
-		if (g_settings_schema_source_lookup(g_settings_schema_source_get_default(), value = "org.gnome.desktop.wm.preferences", FALSE))
-			g_signal_connect(g_settings_new(value), "changed::button-layout", G_CALLBACK(notify_updated_gtktheme), NULL);
-		if (g_settings_schema_source_lookup(g_settings_schema_source_get_default(), value = "org.cinnamon.desktop.wm.preferences", FALSE))
-			g_signal_connect(g_settings_new(value), "changed::button-layout", G_CALLBACK(notify_updated_gtktheme), NULL);
-		if (g_settings_schema_source_lookup(g_settings_schema_source_get_default(), value = "org.mate.Marco.general", FALSE))
-			g_signal_connect(g_settings_new(value), "changed::button-layout", G_CALLBACK(notify_updated_gtktheme), NULL);
-		if (g_settings_schema_source_lookup(g_settings_schema_source_get_default(), value = "org.mate.interface", FALSE))
-			g_signal_connect(g_settings_new(value), "changed::gtk-decoration-layout", G_CALLBACK(notify_updated_gtktheme), NULL);
+		if (source) {
+			if ((schema = g_settings_schema_source_lookup(source, value = "org.gnome.desktop.interface", FALSE))) {
+				g_signal_connect(g_settings_new(value), "changed::gtk-theme", G_CALLBACK(notify_updated_gtktheme), NULL);
+				g_settings_schema_unref(schema);
+			}
+			if ((schema = g_settings_schema_source_lookup(source, value = "org.mate.interface", FALSE))) {
+				g_signal_connect(g_settings_new(value), "changed::gtk-theme", G_CALLBACK(notify_updated_gtktheme), NULL);
+				g_settings_schema_unref(schema);
+			}
+
+			if ((schema = g_settings_schema_source_lookup(source, value = "org.gnome.desktop.wm.preferences", FALSE))) {
+				g_signal_connect(g_settings_new(value), "changed::button-layout", G_CALLBACK(notify_updated_gtktheme), NULL);
+				g_settings_schema_unref(schema);
+			}
+			if ((schema = g_settings_schema_source_lookup(source, value = "org.cinnamon.desktop.wm.preferences", FALSE))) {
+				g_signal_connect(g_settings_new(value), "changed::button-layout", G_CALLBACK(notify_updated_gtktheme), NULL);
+				g_settings_schema_unref(schema);
+			}
+			if ((schema = g_settings_schema_source_lookup(source, value = "org.mate.Marco.general", FALSE))) {
+				g_signal_connect(g_settings_new(value), "changed::button-layout", G_CALLBACK(notify_updated_gtktheme), NULL);
+				g_settings_schema_unref(schema);
+			}
+			if ((schema = g_settings_schema_source_lookup(source, value = "org.mate.interface", FALSE))) {
+				g_signal_connect(g_settings_new(value), "changed::gtk-decoration-layout", G_CALLBACK(notify_updated_gtktheme), NULL);
+				g_settings_schema_unref(schema);
+			}
+		}
 	#endif
 
-	// gtk-can-change-accels for GTK 4.x | so same GTK 2.24 3.x 4.x & Qt 5.x 6.x
+	// gtk-can-change-accels for GTK 4.x | so same GTK 2.24 3.x 4.x & Qt 4.8 5.x 6.x
 	accels_load(app);
-	//GtkEventController *event = gtk_event_controller_key_new();
-	//g_signal_connect(event, "key-released", G_CALLBACK(accels_change), window);
-	//gtk_widget_add_controller(window, event);
 
-	gtk_window_present(GTK_WINDOW(window));
+	// keypad 0-9 does not trigger 0-9 shortcuts, so it is done manually
+	GtkEventController *event = gtk_event_controller_key_new();
+	gtk_event_controller_set_propagation_phase(event, GTK_PHASE_CAPTURE);
+	g_signal_connect(event, "key-pressed", G_CALLBACK(accels_keypad), NULL);
+	gtk_widget_add_controller(window, event);
+
 	gtk_widget_grab_focus(gtk_widget_get_first_child(toolbar)); // focus on the first toolbar button
-	if (headbarCloseLeft && headbarCloseRight) { // @todo not working here
-		gtk_widget_set_visible(headbarCloseLeft, closeLeft);
-		gtk_widget_set_visible(headbarCloseRight, closeRight);
-	}
-	add_progressbar_and_entrybar();
+	gtk_window_present(GTK_WINDOW(window));
+	accels_attach(window);
 }
 
-static void create_widgets(GtkWidget *root) { // ok
+static void create_widgets(GtkWidget *root) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m create_widgets()\n");
@@ -1069,7 +1203,7 @@ static void create_widgets(GtkWidget *root) { // ok
 		// column 1
 		add_to(hboxColumns, vboxColumn1, TRUE, TRUE, 5, 0);
 			add_to(vboxColumn1, vboxComboEntry, FALSE, TRUE, 5, 3);
-				create_combos_entries(vboxComboEntry);
+				create_entries(vboxComboEntry);
 			add_to(vboxColumn1, hboxSpin, FALSE, FALSE, 5, 0);
 				create_spinbuttons(hboxSpin);
 			add_to(vboxColumn1, hboxCheckRadio, FALSE, TRUE, 5, 0);
@@ -1162,43 +1296,7 @@ static void create_widgets(GtkWidget *root) { // ok
 			create_notebooks(hboxNotebook1, hboxNotebook2);
 }
 
-static void add_progressbar_and_entrybar() {
-
-	if (awf_trace)
-		g_printf("\033[36m[trace]\033[00m add_progressbar_and_entrybar()\n");
-
-	// entry toolbar
-	toolbarentry = gtk_entry_new();
-	gtk_entry_set_placeholder_text(GTK_ENTRY(toolbarentry), "...");
-	gtk_widget_set_visible(toolbarentry, FALSE);
-	gtk_widget_set_valign(toolbarentry, GTK_ALIGN_CENTER);
-	gtk_widget_set_vexpand(toolbarentry, FALSE);
-	gtk_widget_insert_after(toolbarentry, toolbar, toolbarend); // end left
-
-	// progressbar toolbar
-	progress8 = gtk_progress_bar_new();
-	gtk_widget_set_size_request(progress8, 140, 1);
-	gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(progress8), 0);
-	gtk_orientable_set_orientation(GTK_ORIENTABLE(progress8), GTK_ORIENTATION_HORIZONTAL);
-	gtk_widget_set_visible(progress8, FALSE);
-	gtk_widget_set_valign(progress8, GTK_ALIGN_CENTER);
-	gtk_widget_set_halign(progress8, GTK_ALIGN_END);
-	gtk_widget_set_hexpand(progress8, TRUE);
-	gtk_widget_insert_after(progress8, toolbar, gtk_widget_get_last_child(toolbar)); // end right
-
-	// progressbar statusbar
-	progress9 = gtk_progress_bar_new();
-	gtk_widget_set_size_request(progress9, 140, 1);
-	gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(progress9), 0);
-	gtk_orientable_set_orientation(GTK_ORIENTABLE(progress9), GTK_ORIENTATION_HORIZONTAL);
-	gtk_widget_set_visible(progress9, FALSE);
-	gtk_widget_set_valign(progress9, GTK_ALIGN_CENTER);
-	gtk_widget_set_halign(progress9, GTK_ALIGN_END);
-	gtk_widget_set_hexpand(progress9, TRUE);
-	gtk_widget_insert_after(progress9, gtk_widget_get_first_child(statusbar), gtk_widget_get_first_child(gtk_widget_get_first_child(statusbar))); // statusbar > box > label, statusbar > box > progressbar
-}
-
-static void add_to(GtkWidget *root, GtkWidget *widget, gboolean expand, gboolean fill, guint padding, guint spacing) { // ok
+static void add_to(GtkWidget *root, GtkWidget *widget, gboolean expand, gboolean fill, guint padding, guint spacing) {
 
 	if (expand && fill) {
 		gtk_widget_set_halign(widget, GTK_ALIGN_FILL);
@@ -1242,7 +1340,7 @@ static void add_to(GtkWidget *root, GtkWidget *widget, gboolean expand, gboolean
 	}
 }
 
-static void create_toolbar(GtkWidget *root) { // ok
+static void create_toolbar(GtkWidget *root) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m create_toolbar()\n");
@@ -1258,6 +1356,7 @@ static void create_toolbar(GtkWidget *root) { // ok
 	gtk_widget_set_sensitive(icon2, FALSE);
 
 	icon3 = gtk_button_new_from_icon_name("document-save");
+	gtk_widget_add_css_class(icon3, "flat");
 	g_signal_connect(icon3, "clicked", G_CALLBACK(dialog_save), NULL);
 
 	icon4 = gtk_button_new_from_icon_name("view-refresh");
@@ -1269,7 +1368,7 @@ static void create_toolbar(GtkWidget *root) { // ok
 
 	icon6 = gtk_button_new_from_icon_name("dialog-information");
 	g_signal_connect(icon6, "clicked", G_CALLBACK(display_notification), NULL);
-	#if defined (G_OS_WIN32)
+	#if !defined (WITH_LIBNOTIFY)
 		gtk_widget_set_sensitive(icon6, FALSE);
 	#endif
 
@@ -1282,13 +1381,29 @@ static void create_toolbar(GtkWidget *root) { // ok
 	icon8 = gtk_toggle_button_new();
 	gtk_button_set_icon_name(GTK_BUTTON(icon8), "list-remove");
 	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(icon8), FALSE);
+	gtk_widget_add_css_class(icon8, "flat");
 	g_signal_connect(icon8, "clicked", G_CALLBACK(update_widgets), NULL);
 
 	icon9 = gtk_toggle_button_new();
 	gtk_button_set_icon_name(GTK_BUTTON(icon9), "window-close");
 	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(icon9), FALSE);
 	gtk_widget_set_sensitive(icon9, FALSE);
-	toolbarend = icon9;
+
+	// GTK_ENTRY
+	toolbarentry = gtk_entry_new();
+	gtk_entry_set_placeholder_text(GTK_ENTRY(toolbarentry), "...");
+	gtk_widget_set_visible(toolbarentry, FALSE);
+	gtk_widget_set_valign(toolbarentry, GTK_ALIGN_CENTER);
+	gtk_widget_set_vexpand(toolbarentry, FALSE);
+
+	// GTK_PROGRESS_BAR
+	progress8 = gtk_progress_bar_new();
+	gtk_widget_set_size_request(progress8, 140, 1);
+	gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(progress8), 0);
+	gtk_orientable_set_orientation(GTK_ORIENTABLE(progress8), GTK_ORIENTATION_HORIZONTAL);
+	gtk_widget_set_visible(progress8, FALSE);
+	gtk_widget_set_valign(progress8, GTK_ALIGN_CENTER);
+	gtk_widget_set_halign(progress8, GTK_ALIGN_END);
 
 	// layout
 	add_to(root, icon1, FALSE, FALSE, 0, 0);
@@ -1302,59 +1417,41 @@ static void create_toolbar(GtkWidget *root) { // ok
 	add_to(root, icon7, FALSE, FALSE, 0, 0);
 	add_to(root, icon8, FALSE, FALSE, 0, 0);
 	add_to(root, icon9, FALSE, FALSE, 0, 0);
+	add_to(root, toolbarentry, FALSE, FALSE, 0, 0);
+	add_to(root, progress8, FALSE, FALSE, 0, 0);
+	gtk_widget_set_hexpand(progress8, TRUE);
 }
 
-static void create_combos_entries(GtkWidget *root) { // ok
+static void create_entries(GtkWidget *root) {
 
 	if (awf_trace)
-		g_printf("\033[36m[trace]\033[00m create_combos_entries()\n");
+		g_printf("\033[36m[trace]\033[00m create_entries()\n");
 
 	GtkWidget *combo1, *combo2, *combo3, *combo4, *entry1, *entry2, *entry3, *entry4;
 
 	// GTK_COMBO_BOX
 	G_GNUC_BEGIN_IGNORE_DEPRECATIONS // GTK 4.10+
 
-	//if GTK_CHECK_VERSION (4,10,0)
-	//	combo1 = gtk_drop_down_new_from_strings((const char * const[]) { "Combo box entry 1", "Combo box entry 2", NULL });
-	//	//gtk_drop_down_set_enable_search(GTK_DROP_DOWN(combo1), TRUE);
-	//	gtk_drop_down_set_selected(GTK_DROP_DOWN(combo1), 0);
-	//else
-		combo1 = gtk_combo_box_text_new_with_entry();
-		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo1), "Combo box entry 1");
-		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo1), "Combo box entry 2");
-		gtk_combo_box_set_active(GTK_COMBO_BOX(combo1), 0);
-	//endif
+	combo1 = gtk_combo_box_text_new_with_entry();
+	gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo1), "Combo box entry 1");
+	gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo1), "Combo box entry 2");
+	gtk_combo_box_set_active(GTK_COMBO_BOX(combo1), 0);
 
-	//if GTK_CHECK_VERSION (4,10,0)
-	//	combo2 = gtk_drop_down_new_from_strings((const char * const[]) { "Combo box entry 1", "Combo box entry 2", NULL });
-	//	gtk_drop_down_set_selected(GTK_DROP_DOWN(combo2), 0);
-	//else
-		combo2 = gtk_combo_box_text_new_with_entry();
-		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo2), "Combo box entry 1");
-		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo2), "Combo box entry 2");
-		gtk_combo_box_set_active(GTK_COMBO_BOX(combo2), 0);
-	//endif
+	combo2 = gtk_combo_box_text_new_with_entry();
+	gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo2), "Combo box entry 1");
+	gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo2), "Combo box entry 2");
+	gtk_combo_box_set_active(GTK_COMBO_BOX(combo2), 0);
 	gtk_widget_set_sensitive(combo2, FALSE);
 
-	//if GTK_CHECK_VERSION (4,10,0)
-	//	combo3 = gtk_drop_down_new_from_strings((const char * const[]) { "Combo box 1", "Combo box 2", NULL });
-	//	gtk_drop_down_set_selected(GTK_DROP_DOWN(combo3), 0);
-	//else
-		combo3 = gtk_combo_box_text_new();
-		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo3), "Combo box 1");
-		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo3), "Combo box 2");
-		gtk_combo_box_set_active(GTK_COMBO_BOX(combo3), 0);
-	//endif
+	combo3 = gtk_combo_box_text_new();
+	gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo3), "Combo box 1");
+	gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo3), "Combo box 2");
+	gtk_combo_box_set_active(GTK_COMBO_BOX(combo3), 0);
 
-	//if GTK_CHECK_VERSION (4,10,0)
-	//	combo4 = gtk_drop_down_new_from_strings((const char * const[]) { "Combo box 1", "Combo box 2", NULL });
-	//	gtk_drop_down_set_selected(GTK_DROP_DOWN(combo4), 0);
-	//else
-		combo4 = gtk_combo_box_text_new();
-		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo4), "Combo box 1");
-		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo4), "Combo box 2");
-		gtk_combo_box_set_active(GTK_COMBO_BOX(combo4), 0);
-	//endif
+	combo4 = gtk_combo_box_text_new();
+	gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo4), "Combo box 1");
+	gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo4), "Combo box 2");
+	gtk_combo_box_set_active(GTK_COMBO_BOX(combo4), 0);
 	gtk_widget_set_sensitive(combo4, FALSE);
 
 	G_GNUC_END_IGNORE_DEPRECATIONS
@@ -1392,7 +1489,7 @@ static void create_combos_entries(GtkWidget *root) { // ok
 	add_to(root, entry4, FALSE, FALSE, 0, 0);
 }
 
-static void create_spinbuttons(GtkWidget *root) { // ok
+static void create_spinbuttons(GtkWidget *root) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m create_spinbuttons()\n");
@@ -1413,7 +1510,7 @@ static void create_spinbuttons(GtkWidget *root) { // ok
 	add_to(root, spinbutton2, FALSE, FALSE, 0, 0);
 }
 
-static void create_checkbuttons(GtkWidget *root) { // ok
+static void create_checkbuttons(GtkWidget *root) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m create_checkbuttons()\n");
@@ -1449,7 +1546,7 @@ static void create_checkbuttons(GtkWidget *root) { // ok
 	add_to(root, checkbutton6, FALSE, FALSE, 0, 0);
 }
 
-static void create_radiobuttons(GtkWidget *root) { // ok
+static void create_radiobuttons(GtkWidget *root) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m create_radiobuttons()\n");
@@ -1491,7 +1588,7 @@ static void create_radiobuttons(GtkWidget *root) { // ok
 	add_to(root, radiobutton6, FALSE, FALSE, 0, 0);
 }
 
-static void create_otherbuttons(GtkWidget *root1, GtkWidget *root2, GtkWidget *root3, GtkWidget *root4, GtkWidget *root5) { // ok
+static void create_otherbuttons(GtkWidget *root1, GtkWidget *root2, GtkWidget *root3, GtkWidget *root4, GtkWidget *root5) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m create_otherbuttons()\n");
@@ -1514,13 +1611,13 @@ static void create_otherbuttons(GtkWidget *root1, GtkWidget *root2, GtkWidget *r
 	// GTK_COLOR_DIALOG_BUTTON or GTK_COLOR_BUTTON
 	#if GTK_CHECK_VERSION (4,10,0)
 		GdkRGBA color;
-		gdk_rgba_parse(&color, "#7796ba");
+		gdk_rgba_parse(&color, "#" AWF_COLOR);
 		button5 = gtk_color_dialog_button_new(gtk_color_dialog_new());
 		gtk_color_dialog_button_set_rgba(GTK_COLOR_DIALOG_BUTTON(button5), &color);
 		gtk_widget_set_tooltip_text(button5, _app("Choose a color"));
 	#else
 		GdkRGBA color;
-		gdk_rgba_parse(&color, "#7796ba");
+		gdk_rgba_parse(&color, "#" AWF_COLOR);
 		button5 = gtk_color_button_new_with_rgba(&color);
 		gtk_widget_set_tooltip_text(button5, _app("Choose a color"));
 	#endif
@@ -1617,7 +1714,7 @@ static void create_otherbuttons(GtkWidget *root1, GtkWidget *root2, GtkWidget *r
 	add_to(root5, button17, FALSE, FALSE, 0, 0);
 }
 
-static void create_progressbars(GtkWidget *root1, GtkWidget *root2, GtkWidget *root3, GtkWidget *root4) { // ok
+static void create_progressbars(GtkWidget *root1, GtkWidget *root2, GtkWidget *root3, GtkWidget *root4) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m create_progressbars()\n");
@@ -1725,7 +1822,7 @@ static void create_progressbars(GtkWidget *root1, GtkWidget *root2, GtkWidget *r
 	add_to(root4, levelbar8, FALSE, FALSE, 0, 0);
 }
 
-static void create_labels(GtkWidget *root) { // ok
+static void create_labels(GtkWidget *root) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m create_labels()\n");
@@ -1745,7 +1842,7 @@ static void create_labels(GtkWidget *root) { // ok
 	add_to(root, BOXH, TRUE, TRUE, 0, 0); // empty space
 }
 
-static void create_spinners(GtkWidget *root) { // ok
+static void create_spinners(GtkWidget *root) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m create_spinners()\n");
@@ -1768,7 +1865,7 @@ static void create_spinners(GtkWidget *root) { // ok
 	add_to(root, BOXH, TRUE, TRUE, 0, 0); // empty space
 }
 
-static void create_expander(GtkWidget *root) { // ok
+static void create_expander(GtkWidget *root) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m create_expander()\n");
@@ -1807,7 +1904,7 @@ static void create_expander(GtkWidget *root) { // ok
 	add_to(root, expander, FALSE, FALSE, 0, 0);
 }
 
-static void create_frames(GtkWidget *root1, GtkWidget *root2) { // ok
+static void create_frames(GtkWidget *root1, GtkWidget *root2) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m create_frames()\n");
@@ -1835,7 +1932,7 @@ static void create_frames(GtkWidget *root1, GtkWidget *root2) { // ok
 	add_to(root2, frame4, TRUE, TRUE, 0, 0);
 }
 
-static void create_notebooks(GtkWidget *root1, GtkWidget *root2) { // ok
+static void create_notebooks(GtkWidget *root1, GtkWidget *root2) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m create_notebooks()\n");
@@ -1884,7 +1981,7 @@ static void create_notebooks(GtkWidget *root1, GtkWidget *root2) { // ok
 	add_to(root2, notebook4, TRUE, TRUE, 0, 0);
 }
 
-static void create_notebook_tab(GtkWidget *notebook, gchar *text, GtkWidget *content, gboolean close) { // ok
+static void create_notebook_tab(GtkWidget *notebook, gchar *text, GtkWidget *content, gboolean close) {
 
 	GtkWidget *headbtn = BOXH, *btn;
 	gtk_widget_set_hexpand(headbtn, FALSE);
@@ -1905,193 +2002,37 @@ static void create_notebook_tab(GtkWidget *notebook, gchar *text, GtkWidget *con
 	gtk_notebook_append_page(GTK_NOTEBOOK(notebook), content, headbtn);
 	gtk_notebook_set_tab_reorderable(GTK_NOTEBOOK(notebook), content, TRUE);
 
-	// gtk-scroll-tabs for GTK 4.x | so same GTK 2.24 3.x 4.x & Qt 5.x 6.x
+	// gtk-scroll-tabs for GTK 4.x | so same GTK 2.24 3.x 4.x & Qt 4.8 5.x 6.x
 	GtkEventController *event;
 	event = gtk_event_controller_scroll_new(GTK_EVENT_CONTROLLER_SCROLL_BOTH_AXES | GTK_EVENT_CONTROLLER_SCROLL_DISCRETE);
 	g_signal_connect(event, "scroll", G_CALLBACK(on_scrolltabs), notebook);
 	gtk_widget_add_controller(gtk_widget_get_parent(headbtn), event);
 }
 
-static void create_treeview(GtkWidget *root) { // ok
+static void create_treeview(GtkWidget *root) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m create_treeview()\n");
 
-	GtkWidget *scrolledWindow, *view;
+	GtkWidget *view;
 	GtkCellRenderer *renderer;
-	GtkTreeStore *store;
-	GtkTreeIter iter;
 	int idx = 0;
 
 	G_GNUC_BEGIN_IGNORE_DEPRECATIONS // GTK 4.10+
+	GtkTreeStore *store = gtk_tree_store_new(11, G_TYPE_INT, G_TYPE_BOOLEAN, G_TYPE_BOOLEAN, G_TYPE_STRING, G_TYPE_DOUBLE, G_TYPE_DOUBLE, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_BOOLEAN, G_TYPE_BOOLEAN);
 
 	// data
-	store = gtk_tree_store_new(11,
-		G_TYPE_INT,
-		G_TYPE_BOOLEAN,
-		G_TYPE_BOOLEAN,
-		G_TYPE_STRING,
-		G_TYPE_DOUBLE,
-		G_TYPE_DOUBLE,
-		G_TYPE_STRING,
-		G_TYPE_STRING,
-		G_TYPE_STRING,
-		G_TYPE_BOOLEAN,
-		G_TYPE_BOOLEAN);
-	gtk_tree_store_append(store, &iter, NULL);
-	gtk_tree_store_set(store, &iter,
-		0, 1,
-		1, FALSE,
-		2, FALSE,
-		3, "Text 1.1",
-		4, 0.0,
-		5, 0.0,
-		6, "Text 1.2",
-		7, "document-open",
-		8, "document-open",
-		9, FALSE,
-		10, FALSE,
-		-1);
-	gtk_tree_store_append(store, &iter, NULL);
-	gtk_tree_store_set(store, &iter,
-		0, 2,
-		1, TRUE,
-		2, TRUE,
-		3, "Text 2.1",
-		4, 10.0,
-		5, 10.0,
-		6, "Text 2.2",
-		7, "document-save",
-		8, "document-save",
-		9, TRUE,
-		10, TRUE,
-		-1);
-	gtk_tree_store_append(store, &iter, NULL);
-	gtk_tree_store_set(store, &iter,
-		0, 3,
-		1, FALSE,
-		2, FALSE,
-		3, "Text 3.1",
-		4, 20.0,
-		5, 20.0,
-		6, "Text 3.2",
-		7, "document-save-as",
-		8, "document-save-as",
-		9, FALSE,
-		10, FALSE,
-		-1);
-	gtk_tree_store_append(store, &iter, NULL);
-	gtk_tree_store_set(store, &iter,
-		0, 4,
-		1, TRUE,
-		2, TRUE,
-		3, "Text 4.1",
-		4, 30.0,
-		5, 30.0,
-		6, "Text 4.2",
-		7, "view-refresh",
-		8, "view-refresh",
-		9, TRUE,
-		10, TRUE,
-		-1);
-	gtk_tree_store_append(store, &iter, NULL);
-	gtk_tree_store_set(store, &iter,
-		0, 5,
-		1, FALSE,
-		2, FALSE,
-		3, "Text 5.1",
-		4, 40.0,
-		5, 40.0,
-		6, "Text 5.2",
-		7, "edit-cut",
-		8, "edit-cut",
-		9, FALSE,
-		10, FALSE,
-		-1);
-	gtk_tree_store_append(store, &iter, NULL);
-	gtk_tree_store_set(store, &iter,
-		0, 6,
-		1, TRUE,
-		2, TRUE,
-		3, "Text 6.1",
-		4, 50.0,
-		5, 50.0,
-		6, "Text 6.2",
-		7, "help-contents",
-		8, "help-contents",
-		9, TRUE,
-		10, TRUE,
-		-1);
-	gtk_tree_store_append(store, &iter, NULL);
-	gtk_tree_store_set(store, &iter,
-		0, 7,
-		1, FALSE,
-		2, FALSE,
-		3, "Text 7.1",
-		4, 60.0,
-		5, 60.0,
-		6, "Text 7.2",
-		7, "document-open",
-		8, "document-open",
-		9, FALSE,
-		10, FALSE,
-		-1);
-	gtk_tree_store_append(store, &iter, NULL);
-	gtk_tree_store_set(store, &iter,
-		0, 8,
-		1, TRUE,
-		2, TRUE,
-		3, "Text 8.1",
-		4, 70.0,
-		5, 70.0,
-		6, "Text 8.2",
-		7, "document-save",
-		8, "document-save",
-		9, TRUE,
-		10, TRUE,
-		-1);
-	gtk_tree_store_append(store, &iter, NULL);
-	gtk_tree_store_set(store, &iter,
-		0, 9,
-		1, FALSE,
-		2, FALSE,
-		3, "Text 9.1",
-		4, 80.0,
-		5, 80.0,
-		6, "Text 9.2",
-		7, "document-save-as",
-		8, "document-save-as",
-		9, FALSE,
-		10, FALSE,
-		-1);
-	gtk_tree_store_append(store, &iter, NULL);
-	gtk_tree_store_set(store, &iter,
-		0, 10,
-		1, TRUE,
-		2, TRUE,
-		3, "Text 10.1",
-		4, 90.0,
-		5, 90.0,
-		6, "Text 10.2",
-		7, "view-refresh",
-		8, "view-refresh",
-		9, TRUE,
-		10, TRUE,
-		-1);
-	gtk_tree_store_append(store, &iter, NULL);
-	gtk_tree_store_set(store, &iter,
-		0, 11,
-		1, FALSE,
-		2, FALSE,
-		3, "Text 11.1",
-		4, 100.0,
-		5, 100.0,
-		6, "Text 11.2",
-		7, "edit-cut",
-		8, "edit-cut",
-		9, FALSE,
-		10, FALSE,
-		-1);
+	create_treeview_row(store, 1,  FALSE, "Text 1.1",  0,   "Text 1.2",  "document-open");
+	create_treeview_row(store, 2,  TRUE,  "Text 2.1",  10,  "Text 2.2",  "document-save");
+	create_treeview_row(store, 3,  FALSE, "Text 3.1",  20,  "Text 3.2",  "document-save-as");
+	create_treeview_row(store, 4,  TRUE,  "Text 4.1",  30,  "Text 4.2",  "view-refresh");
+	create_treeview_row(store, 5,  FALSE, "Text 5.1",  40,  "Text 5.2",  "edit-cut");
+	create_treeview_row(store, 6,  TRUE,  "Text 6.1",  50,  "Text 6.2",  "help-contents");
+	create_treeview_row(store, 7,  FALSE, "Text 7.1",  60,  "Text 7.2",  "document-open");
+	create_treeview_row(store, 8,  TRUE,  "Text 8.1",  70,  "Text 8.2",  "document-save");
+	create_treeview_row(store, 9,  FALSE, "Text 9.1",  80,  "Text 9.2",  "document-save-as");
+	create_treeview_row(store, 10, TRUE,  "Text 10.1", 90,  "Text 10.2", "view-refresh");
+	create_treeview_row(store, 11, FALSE, "Text 11.1", 100, "Text 11.2", "edit-cut");
 
 	// columns
 	view = gtk_tree_view_new_with_model(GTK_TREE_MODEL(store));
@@ -2101,7 +2042,6 @@ static void create_treeview(GtkWidget *root) { // ok
 	gtk_tree_sortable_set_sort_column_id(GTK_TREE_SORTABLE(store), 0, GTK_SORT_ASCENDING);
 	g_object_unref(G_OBJECT(store));
 
-	idx = 0;
 	renderer = gtk_cell_renderer_text_new();
 	gtk_tree_view_insert_column_with_attributes(GTK_TREE_VIEW(view), idx, "i", renderer, "text", idx, NULL);
 	gtk_tree_view_column_set_sort_column_id(gtk_tree_view_get_column(GTK_TREE_VIEW(view), idx), idx);
@@ -2185,25 +2125,36 @@ static void create_treeview(GtkWidget *root) { // ok
 	gtk_tree_view_column_set_resizable(gtk_tree_view_get_column(GTK_TREE_VIEW(view), idx), TRUE);
 	gtk_tree_view_column_set_min_width(gtk_tree_view_get_column(GTK_TREE_VIEW(view), idx), 20);
 
-	// colors for lines: with gtk4-classic
+	// colors for lines with gtk4-classic
 
 	G_GNUC_END_IGNORE_DEPRECATIONS
 
 	// scrolled window
-	scrolledWindow = gtk_scrolled_window_new();
+	treescroll = gtk_scrolled_window_new();
 	const gchar *config = g_getenv("GTK_OVERLAY_SCROLLING");
 	if (config && (strcmp(config, "0") == 0))
-		gtk_scrolled_window_set_overlay_scrolling(GTK_SCROLLED_WINDOW(scrolledWindow), FALSE);
+		gtk_scrolled_window_set_overlay_scrolling(GTK_SCROLLED_WINDOW(treescroll), FALSE);
 
-	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scrolledWindow), GTK_POLICY_ALWAYS, GTK_POLICY_ALWAYS);
-	gtk_widget_set_size_request(scrolledWindow, 200, 200); // The 200
+	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(treescroll), GTK_POLICY_ALWAYS, GTK_POLICY_ALWAYS);
+	gtk_widget_set_size_request(treescroll, 200, 200); // The 200
 	gtk_widget_set_size_request(view, 200, 200); // The 200
 
-	gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scrolledWindow), view);
-	add_to(root, scrolledWindow, FALSE, FALSE, 0, 0);
+	gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(treescroll), view);
+	add_to(root, treescroll, FALSE, FALSE, 0, 0);
 }
 
-static void create_scales(GtkWidget *notebook, gchar *text, int position) { // ok
+static void create_treeview_row(GtkTreeStore *store, int a, gboolean b, gchar *c, gdouble d, gchar *e, gchar *f) {
+
+	G_GNUC_BEGIN_IGNORE_DEPRECATIONS // GTK 4.10+
+
+	GtkTreeIter iter;
+	gtk_tree_store_append(store, &iter, NULL);
+	gtk_tree_store_set(store, &iter, 0, a, 1, b, 2, b, 3, c, 4, d, 5, d, 6, e, 7, f, 8, f, 9, b, 10, b, -1);
+
+	G_GNUC_END_IGNORE_DEPRECATIONS
+}
+
+static void create_scales(GtkWidget *notebook, gchar *text, int position) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m create_scales()\n");
@@ -2221,31 +2172,31 @@ static void create_scales(GtkWidget *notebook, gchar *text, int position) { // o
 
 	// vertical scales
 	scale1v = create_vertical_scale(value, FALSE, FALSE, position);
-	if (gtk_widget_get_direction(window) == GTK_TEXT_DIR_RTL) // @todo highlight bottom instead of top, why?
+	if (gtk_widget_get_direction(window) == GTK_TEXT_DIR_RTL) // @todo bottom instead of top
 		gtk_widget_add_css_class(scale1v, "top");
 
 	scale2v = create_vertical_scale(value, FALSE, FALSE, position);
 	update_marks(GTK_SCALE(scale2v), FALSE, GTK_POS_LEFT);
-	if (gtk_widget_get_direction(window) == GTK_TEXT_DIR_RTL) // @todo highlight bottom instead of top, why?
+	if (gtk_widget_get_direction(window) == GTK_TEXT_DIR_RTL) // @todo bottom instead of top
 		gtk_widget_add_css_class(scale2v, "top");
 
 	scale3v = create_vertical_scale(value, FALSE, FALSE, position);
 	update_marks(GTK_SCALE(scale3v), TRUE, GTK_POS_LEFT);
-	if (gtk_widget_get_direction(window) == GTK_TEXT_DIR_RTL) // @todo highlight bottom instead of top, why?
+	if (gtk_widget_get_direction(window) == GTK_TEXT_DIR_RTL) // @todo bottom instead of top
 		gtk_widget_add_css_class(scale3v, "top");
 
 	scale4v = create_vertical_scale(value, TRUE, FALSE, position);
-	if (gtk_widget_get_direction(window) == GTK_TEXT_DIR_RTL) // @todo highlight bottom instead of top, why?
+	if (gtk_widget_get_direction(window) == GTK_TEXT_DIR_RTL) // @todo bottom instead of top
 		gtk_widget_add_css_class(scale4v, "top");
 
 	scale5v = create_vertical_scale(value, TRUE, FALSE, position);
 	update_marks(GTK_SCALE(scale5v), FALSE, GTK_POS_LEFT);
-	if (gtk_widget_get_direction(window) == GTK_TEXT_DIR_RTL) // @todo highlight bottom instead of top, why?
+	if (gtk_widget_get_direction(window) == GTK_TEXT_DIR_RTL) // @todo bottom instead of top
 		gtk_widget_add_css_class(scale5v, "top");
 
 	scale6v = create_vertical_scale(value, TRUE, FALSE, position);
 	update_marks(GTK_SCALE(scale6v), TRUE, GTK_POS_LEFT);
-	if (gtk_widget_get_direction(window) == GTK_TEXT_DIR_RTL) // @todo highlight bottom instead of top, why?
+	if (gtk_widget_get_direction(window) == GTK_TEXT_DIR_RTL) // @todo bottom instead of top
 		gtk_widget_add_css_class(scale6v, "top");
 
 	scale7v = create_vertical_scale(value, FALSE, TRUE, position);
@@ -2331,7 +2282,7 @@ static void create_scales(GtkWidget *notebook, gchar *text, int position) { // o
 	create_notebook_tab(notebook, text, hbox, FALSE);
 }
 
-static GtkWidget* create_horizontal_scale(gdouble value, gboolean draw, gboolean inverted, int position) { // ok
+static GtkWidget* create_horizontal_scale(gdouble value, gboolean draw, gboolean inverted, int position) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m create_horizontal_scale()\n");
@@ -2348,7 +2299,7 @@ static GtkWidget* create_horizontal_scale(gdouble value, gboolean draw, gboolean
 	return scale;
 }
 
-static GtkWidget* create_vertical_scale(gdouble value, gboolean draw, gboolean inverted, int position) { // ok
+static GtkWidget* create_vertical_scale(gdouble value, gboolean draw, gboolean inverted, int position) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m create_vertical_scale()\n");
@@ -2373,10 +2324,8 @@ static void create_traditional_menubar(GtkApplication *app, GMenu *root) {
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m create_traditional_menubar()\n");
 
-	GMenu *menu, *submenu, *section, *base;
+	GMenu *menu, *submenu, *section;
 	GSimpleAction *action;
-	GList *iterator;
-	gboolean ok;
 
 	// options
 	menu = g_menu_new();
@@ -2388,8 +2337,8 @@ static void create_traditional_menubar(GtkApplication *app, GMenu *root) {
 		create_menuitem(app, menu, _app("_Refresh"), FALSE, AWF_ACCEL_REFR, AWF_REFR, "gtk-refresh", G_CALLBACK(on_sighup)); // (update_theme)
 		create_menuitem(app, menu, _app("Calendar"), FALSE, AWF_ACCEL_CALE, AWF_CALE, NULL, dialog_calendar);
 		create_menuitem(app, menu, "Scales", FALSE, AWF_ACCEL_SCAL, AWF_SCAL, NULL, dialog_scales);
-		create_menuitem(app, menu, _gtk("_Properties"), FALSE, AWF_ACCEL_PROP, AWF_PROP, "gtk-properties", dialog_message);
-		create_menuitem(app, menu, _gtk("Page Set_up"), FALSE, AWF_ACCEL_PRSE, AWF_PRSE, NULL, dialog_page_setup); // gtk-page-setup removed
+		create_menuitem(app, menu, _gtk("Properties"), FALSE, AWF_ACCEL_PROP, AWF_PROP, "gtk-properties", dialog_message);
+		create_menuitem(app, menu, _gtk("Page Setup"), FALSE, AWF_ACCEL_PRSE, AWF_PRSE, NULL, dialog_page_setup); // gtk-page-setup removed
 		create_menuitem(app, menu, _gtk("_Print"), FALSE, AWF_ACCEL_PRIN, AWF_PRIN, "gtk-print", dialog_print);
 
 		submenu = g_menu_new();
@@ -2473,7 +2422,7 @@ static void create_traditional_menubar(GtkApplication *app, GMenu *root) {
 		g_menu_append_section(menu, NULL, G_MENU_MODEL(section));
 
 			create_menuitem(app, section, _gtk("_Close"), TRUE, AWF_ACCEL_CLOS, AWF_CLOS, "gtk-close", NULL);
-			create_menuitem(app, section, _gtk("_Quit"), FALSE, AWF_ACCEL_QUIT, AWF_QUIT, "gtk-quit", quit);
+			create_menuitem(app, section, _app("_Quit"), FALSE, AWF_ACCEL_QUIT, AWF_QUIT, "gtk-quit", quit);
 
 		g_object_unref(section);
 
@@ -2486,97 +2435,18 @@ static void create_traditional_menubar(GtkApplication *app, GMenu *root) {
 	g_object_unref(action);
 
 	// system themes
-	ok = FALSE;
 	menu = g_menu_new();
 	g_menu_append_submenu(root, _app("_System themes"), G_MENU_MODEL(menu));
-
-	for (iterator = list_system_theme; iterator; iterator = iterator->next) {
-
-		if (
-			(strcmp((gchar*) iterator->data, "Mint-L") == 0) ||
-			(strcmp((gchar*) iterator->data, "Mint-X") == 0) ||
-			(strcmp((gchar*) iterator->data, "Mint-Y") == 0) ||
-			(strcmp((gchar*) iterator->data, "Orchis") == 0) ||
-			(strcmp((gchar*) iterator->data, "Yaru") == 0) ||
-			(strcmp((gchar*) iterator->data, "Sucharu") == 0)
-		) {
-			submenu = g_menu_new();
-			g_menu_append_submenu(menu, iterator->data, G_MENU_MODEL(submenu));
-			g_object_unref(submenu); // @todo use-after-unref
-			base = submenu;
-			ok = TRUE;
-		}
-		else if (ok && (
-			g_str_has_prefix((gchar*) iterator->data, "Mint-L") ||
-			g_str_has_prefix((gchar*) iterator->data, "Mint-X") ||
-			g_str_has_prefix((gchar*) iterator->data, "Mint-Y") ||
-			g_str_has_prefix((gchar*) iterator->data, "Orchis") ||
-			g_str_has_prefix((gchar*) iterator->data, "Yaru") ||
-			g_str_has_prefix((gchar*) iterator->data, "Sucharu")
-		)) {
-			base = submenu;
-		}
-		else {
-			base = menu;
-			ok = FALSE;
-		}
-
-		if (g_hash_table_lookup(hash_user_theme, iterator->data))
-			create_menuitem_radio(base, iterator->data, FALSE, "disabled", FALSE); // @todo
-		else
-			create_menuitem_radio(base, iterator->data, FALSE, g_strdup_printf("app.set-theme::%s", (gchar*) iterator->data), TRUE);
-	}
-
-	if (!list_system_theme)
-		g_menu_append(menu, _app("No themes found"), "disabled"); // @todo
-
+	create_menu_themes(menu, list_system_theme, TRUE);
 	g_object_unref(menu);
 
 	// user themes
-	ok = FALSE;
 	menu = g_menu_new();
 	g_menu_append_submenu(root, _app("_User themes"), G_MENU_MODEL(menu));
-
-	for (iterator = list_user_theme; iterator; iterator = iterator->next) {
-
-		if (
-			(strcmp((gchar*) iterator->data, "Mint-L") == 0) ||
-			(strcmp((gchar*) iterator->data, "Mint-X") == 0) ||
-			(strcmp((gchar*) iterator->data, "Mint-Y") == 0) ||
-			(strcmp((gchar*) iterator->data, "Orchis") == 0) ||
-			(strcmp((gchar*) iterator->data, "Yaru") == 0) ||
-			(strcmp((gchar*) iterator->data, "Sucharu") == 0)
-		) {
-			submenu = g_menu_new();
-			g_menu_append_submenu(menu, iterator->data, G_MENU_MODEL(submenu));
-			g_object_unref(submenu); // @todo use-after-unref
-			base = submenu;
-			ok = TRUE;
-		}
-		else if (ok && (
-			g_str_has_prefix((gchar*) iterator->data, "Mint-L") ||
-			g_str_has_prefix((gchar*) iterator->data, "Mint-X") ||
-			g_str_has_prefix((gchar*) iterator->data, "Mint-Y") ||
-			g_str_has_prefix((gchar*) iterator->data, "Orchis") ||
-			g_str_has_prefix((gchar*) iterator->data, "Yaru") ||
-			g_str_has_prefix((gchar*) iterator->data, "Sucharu")
-		)) {
-			base = submenu;
-		}
-		else {
-			base = menu;
-			ok = FALSE;
-		}
-
-		create_menuitem_radio(base, iterator->data, FALSE, g_strdup_printf("app.set-theme::%s", (gchar*) iterator->data), TRUE);
-	}
-
-	if (!list_user_theme)
-		g_menu_append(menu, _app("No themes found"), "disabled"); // @todo
-
+	create_menu_themes(menu, list_user_theme, FALSE);
 	g_object_unref(menu);
 
-	// text direction
+	// application text direction
 	action = g_simple_action_new_stateful("set-direction", G_VARIANT_TYPE_STRING, g_variant_new_string((current_direction == 1) ? "1" : "2"));
 	g_signal_connect(action, "activate", G_CALLBACK(activate_action), NULL);
 	g_action_map_add_action(G_ACTION_MAP(app), G_ACTION(action));
@@ -2594,9 +2464,67 @@ static void create_traditional_menubar(GtkApplication *app, GMenu *root) {
 	g_menu_append_submenu(root, _app("_Help"), G_MENU_MODEL(menu));
 
 		create_menuitem(app, menu, "GtkInspector", FALSE, AWF_ACCEL_INSP, AWF_INSP, NULL, dialog_inspector);
-		create_menuitem(app, menu, _gtk("_About"), FALSE, AWF_ACCEL_ABOU, AWF_ABOU, "gtk-about", dialog_about);
+		create_menuitem(app, menu, _gtk("About"), FALSE, AWF_ACCEL_ABOU, AWF_ABOU, "gtk-about", dialog_about);
 
 	g_object_unref(menu);
+}
+
+// system themes or user themes
+
+static void create_menu_themes(GMenu *menu, GList *list, gboolean system) {
+
+	GMenu *submenu, *base;
+	GList *iterator, *look;
+	GString *label;
+	gboolean mini;
+	int total, count;
+
+	total = g_list_length(list);
+	mini  = total > 15;
+	for (iterator = list; iterator; ) {
+
+		// count how many following contiguous elements have iterator->data as prefix
+		// avoids having a fixed list of themes
+		count = 1;
+		if (mini) {
+			look = iterator->next;
+			while (look && g_str_has_prefix((gchar*) look->data, (gchar*) iterator->data)) {
+				count++;
+				look = look->next;
+			}
+		}
+
+		// main menu or sub menu
+		if (mini && (count > 2) && (count != total)) {
+			submenu = g_menu_new();
+
+			label = g_string_new(iterator->data);
+			g_string_replace(label, "_", "__", 0);
+			g_menu_append_submenu(menu, label->str, G_MENU_MODEL(submenu)); //g_menu_append_submenu(menu, iterator->data, G_MENU_MODEL(submenu));
+			g_string_free(label, TRUE);
+
+			g_object_unref(submenu); // @todo use-after-unref
+			base = submenu;
+		}
+		else {
+			base = menu;
+		}
+
+		// create the menuitems for all themes in the group (or the single theme if count == 1)
+		while (count--) {
+
+			// system theme also available as user theme
+			if (system && g_hash_table_lookup(hash_user_theme, iterator->data))
+				create_menuitem_radio(base, iterator->data, FALSE, "disabled", FALSE); // @todo
+			else
+				create_menuitem_radio(base, iterator->data, FALSE, g_strdup_printf("app.set-theme::%s", (gchar*) iterator->data), TRUE);
+
+			iterator = iterator->next;
+		}
+	}
+
+	if (!list)
+		g_menu_append(menu, _app("No themes found"), "disabled"); // @todo
 }
 
 static void create_menuitem_radio(GMenu *menu, gchar *text, gboolean free1, gchar *group, gboolean free2) {
@@ -2604,9 +2532,13 @@ static void create_menuitem_radio(GMenu *menu, gchar *text, gboolean free1, gcha
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m create_menuitem_radio(%s)\n", text);
 
-	GMenuItem *menuitem = g_menu_item_new(text, group);
+	GString *value = g_string_new(text);
+	g_string_replace(value, "_", "__", 0);
+
+	GMenuItem *menuitem = g_menu_item_new(value->str, group); // text
 	g_menu_append_item(menu, menuitem);
 	g_object_unref(menuitem);
+	g_string_free(value, TRUE);
 
 	if (free1)
 		g_free(text);
@@ -2621,18 +2553,24 @@ static void create_menuitem(GtkApplication *app, GMenu *menu, gchar *text, gbool
 
 	GMenuItem *menuitem;
 	GSimpleAction *action = NULL;
-	gchar *appkey = "disabled";
+	gchar *full = "disabled";
 
 	if (!dsb) {
-		appkey = g_strdup_printf("app.%s", kmp);
+		full = g_strdup_printf("app.%s", kmp);
 		action = g_simple_action_new(kmp, NULL);
 		g_action_map_add_action(G_ACTION_MAP(app), G_ACTION(action));
 
 		const char *acckey[2] = { acl, NULL };
-		gtk_application_set_accels_for_action(app, appkey, acckey);
+		gtk_application_set_accels_for_action(app, full, acckey);
+
+		// for accels_change
+		GString *label = g_string_new(text);
+		g_string_replace(label, "_", "", 0);
+		g_object_set_data(G_OBJECT(app), label->str, kmp);
+		g_string_free(label, TRUE);
 	}
 
-	menuitem = g_menu_item_new(text, appkey);
+	menuitem = g_menu_item_new(text, full);
 
 	if (action && function)
 		g_signal_connect(action, "activate", function, NULL);
@@ -2651,7 +2589,7 @@ static void create_menuitem(GtkApplication *app, GMenu *menu, gchar *text, gbool
 
 	if (!dsb) {
 		g_object_unref(action);
-		g_free(appkey);
+		g_free(full);
 	}
 }
 
@@ -2679,22 +2617,18 @@ static void activate_action(GSimpleAction *action, GVariant *parameter, gpointer
 	}
 }
 
-static void accels_load(GtkApplication *app) { // ok
+static void accels_load(GtkApplication *app) {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m accels_load()\n");
 
+	gchar *path = g_build_filename(g_get_home_dir(), ".awf-accels", NULL);
 	gchar *oldPath = g_build_filename(g_get_home_dir(), ".awf-gtk-accels", NULL);
-	if (g_file_test(oldPath, G_FILE_TEST_EXISTS)) {
-		gchar *newPath = g_build_filename(g_get_home_dir(), ".awf-accels", NULL);
-		g_rename(oldPath, newPath);
-		g_free(newPath);
-	}
+	if (g_file_test(oldPath, G_FILE_TEST_EXISTS) && !g_file_test(path, G_FILE_TEST_EXISTS))
+		g_rename(oldPath, path);
 	g_free(oldPath);
 
-	// gtk-can-change-accels for GTK 4.x | so same GTK 2.24 3.x 4.x & Qt 5.x 6.x
-	gchar *path = g_build_filename(g_get_home_dir(), ".awf-accels", NULL);
-
+	// gtk-can-change-accels for GTK 4.x | so same GTK 2.24 3.x 4.x & Qt 4.8 5.x 6.x
 	if (g_file_test(path, G_FILE_TEST_IS_REGULAR)) {
 
 		gsize len = 0;
@@ -2705,10 +2639,10 @@ static void accels_load(GtkApplication *app) { // ok
 			GActionMap *map = G_ACTION_MAP(app);
 			gchar **lines = g_strsplit(content, "\n", -1);
 
-			for (int i = 0; lines[i] != NULL; i++) {
+			for (int idx = 0; lines[idx] != NULL; idx++) {
 
 				//; (gtk_accel_path "<AWF>/Test/Print" "<Primary>p")
-				gchar *l = g_strstrip(lines[i]);
+				gchar *l = g_strstrip(lines[idx]);
 				if (l[0] == '\0' || l[0] == ';')
 					continue;
 
@@ -2746,6 +2680,7 @@ static void accels_load(GtkApplication *app) { // ok
 
 						const char *acckey[2] = { acl, NULL };
 						gtk_application_set_accels_for_action(app, full, acckey);
+						g_object_set_data(G_OBJECT(action), "shortcutModified", GINT_TO_POINTER(TRUE));
 						g_free(full);
 					}
 				}
@@ -2762,41 +2697,196 @@ static void accels_load(GtkApplication *app) { // ok
 	g_free(path);
 }
 
-static gboolean accels_change(GtkEventControllerKey *controller, guint keyval, guint keycode, GdkModifierType state) { // todo
+static gboolean accels_keypad(GtkEventControllerKey *controller, guint keyval, guint keycode, GdkModifierType state, gpointer data) {
 
-	if (awf_trace)
-		g_printf("\033[36m[trace]\033[00m accels_change()\n");
+	// gtk-can-change-accels for GTK 4.x | so same GTK 2.24 3.x 4.x & Qt 4.8 5.x 6.x
+	// shortcuts use 0-9 to display Ctrl+1 and not Ctrl+KP 1, but keypad sends KP_0..KP_9, so activate them manually
+	gboolean found = FALSE;
+	if ((keyval >= GDK_KEY_KP_0) && (keyval <= GDK_KEY_KP_9)) {
 
-	// @todo not triggered when menu is open
-	return FALSE;
+		GtkApplication *app = GTK_APPLICATION(g_application_get_default());
+		gchar **names = g_action_group_list_actions(G_ACTION_GROUP(app));
+		gchar *acl = gtk_accelerator_name(keyval - GDK_KEY_KP_0 + GDK_KEY_0, state & gtk_accelerator_get_default_mod_mask());
+
+		for (int idx = 0; !found && (names[idx] != NULL); idx++) {
+			gchar *full = g_strdup_printf("app.%s", names[idx]);
+			gchar **accels = gtk_application_get_accels_for_action(app, full);
+			if (g_strcmp0(accels[0], acl) == 0) {
+				g_action_group_activate_action(G_ACTION_GROUP(app), names[idx], NULL);
+				found = TRUE;
+			}
+			g_strfreev(accels);
+			g_free(full);
+		}
+
+		g_strfreev(names);
+		g_free(acl);
+	}
+
+	return found;
 }
 
-static void accels_save() { // todo
+static gboolean accels_change(GtkEventControllerKey *controller, guint keyval, guint keycode, GdkModifierType state, gpointer data) {
+
+	// gtk-can-change-accels for GTK 4.x | so same GTK 2.24 3.x 4.x & Qt 4.8 5.x 6.x
+	// identify menuitem and keys pressed
+	GtkApplication *app = GTK_APPLICATION(g_application_get_default());
+	GActionMap *map = G_ACTION_MAP(app);
+
+	// menuitem of the menubar selected, it's a GtkModelButton without action name
+	GtkWidget *menuitem = gtk_root_get_focus(GTK_ROOT(window));
+	if (!menuitem || !gtk_widget_get_ancestor(menuitem, GTK_TYPE_POPOVER_MENU_BAR) || !g_object_class_find_property(G_OBJECT_GET_CLASS(menuitem), "text"))
+		return FALSE;
+	if (gdk_key_event_is_modifier(gtk_event_controller_get_current_event(GTK_EVENT_CONTROLLER(controller))))
+		return FALSE;
+
+	// from text (Open)
+	gchar *label = NULL;
+	g_object_get(menuitem, "text", &label, NULL);
+	if (!label)
+		return FALSE;
+
+	// to kmp (<AWF>/Test/Open)
+	gchar *kmp = g_object_get_data(G_OBJECT(app), label);
+	if (!kmp) {
+		g_free(label);
+		return FALSE;
+	}
+
+	// to action
+	GAction *action = g_action_map_lookup_action(map, kmp);
+	if (!action) {
+		g_free(label);
+		return FALSE;
+	}
+
+	state &= gtk_accelerator_get_default_mod_mask();
+	keyval = gdk_keyval_to_lower(keyval);
+
+	// 0-9 only from keypad
+	gboolean digit = (keyval >= GDK_KEY_0) && (keyval <= GDK_KEY_9);
+	if ((keyval >= GDK_KEY_KP_0) && (keyval <= GDK_KEY_KP_9))
+		keyval = keyval - GDK_KEY_KP_0 + GDK_KEY_0;
+
+	gchar *acl = gtk_accelerator_name(keyval, state);
+	gboolean del = (keyval == GDK_KEY_Delete) || (keyval == GDK_KEY_KP_Delete) || (keyval == GDK_KEY_BackSpace);
+
+	// debug
+	if (awf_trace)
+		g_printf("\033[36m[trace]\033[00m accels_change(%s, %s, %s)*\n", label, kmp, acl);
+
+	g_free(label);
+
+	// remove existing keyboard shortcut and set new keyboard shortcut, the menu stays open
+	// a shortcut already used by another item is removed from it
+	if (!digit && !(state & GDK_ALT_MASK) && (
+		del ||
+		// f1..12
+		((keyval >= GDK_KEY_F1) && (keyval <= GDK_KEY_F12)) ||
+		// ctrl/shift/super + 0-9/return
+		(state && (((keyval >= GDK_KEY_0) && (keyval <= GDK_KEY_9)) || (keyval == GDK_KEY_Return))) ||
+		// ctrl/super + a..z (not shift, otherwise the shortcut is activated instead of typing the letter in a text field)
+		((state & (GDK_CONTROL_MASK | GDK_SUPER_MASK)) && (keyval >= GDK_KEY_a) && (keyval <= GDK_KEY_z))
+	)) {
+		must_save_accels = TRUE;
+		if (del)
+			g_clear_pointer(&acl, g_free);
+
+		gchar **names = g_action_group_list_actions(G_ACTION_GROUP(app));
+		for (int idx = 0; names[idx] != NULL; idx++) {
+			gchar *full = g_strdup_printf("app.%s", names[idx]);
+			gchar **accels = gtk_application_get_accels_for_action(app, full);
+			GAction *other = g_action_map_lookup_action(map, names[idx]);
+			if ((other == action) || (acl && (g_strcmp0(accels[0], acl) == 0))) {
+				// "" and not NULL, otherwise the old shortcut stays displayed in the menu
+				const char *acckey[2] = { ((other == action) && acl) ? acl : "", NULL };
+				gtk_application_set_accels_for_action(app, full, acckey);
+				g_object_set_data(G_OBJECT(other), "shortcutModified", GINT_TO_POINTER(TRUE));
+			}
+			g_strfreev(accels);
+			g_free(full);
+		}
+
+		if (awf_debug)
+			g_printf("\033[33m[debug]\033[00m new_shortcut: %s\n", del ? "none" : acl);
+
+		g_strfreev(names);
+		g_free(acl);
+		return TRUE;
+	}
+
+	g_free(acl);
+
+	// refused combination is consumed (return true), nothing happens and the menu stays open
+	return (state & (GDK_CONTROL_MASK | GDK_ALT_MASK | GDK_SUPER_MASK)) != 0;
+}
+
+static void accels_attach(GtkWidget *widget) {
+
+	// the menus of the menubar are popovers, so the window does not receive the keyboard events
+	if (GTK_IS_POPOVER_MENU(widget) && gtk_widget_get_ancestor(widget, GTK_TYPE_POPOVER_MENU_BAR)) {
+
+		// GtkLabel is before GtkPopoverMenu
+		if (awf_trace)
+			g_printf("\033[36m[trace]\033[00m accels_attach(%s)\n", gtk_label_get_label(GTK_LABEL(gtk_widget_get_prev_sibling(widget))));
+
+		GtkEventController *event = gtk_event_controller_key_new();
+		gtk_event_controller_set_propagation_phase(event, GTK_PHASE_CAPTURE);
+		g_signal_connect(event, "key-pressed", G_CALLBACK(accels_change), NULL);
+		gtk_widget_add_controller(widget, event);
+	}
+
+	for (GtkWidget *child = gtk_widget_get_first_child(widget); child; child = gtk_widget_get_next_sibling(child))
+		accels_attach(child);
+}
+
+static void accels_save() {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m accels_save()\n");
 
-	// gtk-can-change-accels for GTK 3.x | so same GTK 2.24 3.x 4.x & Qt 5.x 6.x
+	// gtk-can-change-accels for GTK 4.x | so same GTK 2.24 3.x 4.x & Qt 4.8 5.x 6.x
 	if (must_save_accels) {
-		// @todo
+
+		GtkApplication *app = GTK_APPLICATION(g_application_get_default());
+		gchar **names    = g_action_group_list_actions(G_ACTION_GROUP(app));
+		GString *content = g_string_new("; ");
+		gboolean modified;
+
+		g_string_append(content, g_get_prgname());
+		g_string_append(content, " GtkAccelMap rc-file         -*- scheme -*-\n");
+		g_string_append(content, "; this file is an automated accelerator map dump\n");
+		g_string_append(content, ";\n");
+
+		for (int idx = 0; names[idx] != NULL; idx++) {
+			if (g_str_has_prefix(names[idx], "<AWF>/")) {
+
+				gchar *full    = g_strdup_printf("app.%s", names[idx]);
+				gchar **accels = gtk_application_get_accels_for_action(app, full);
+				GString *acl   = g_string_new(accels[0] ? accels[0] : "");
+				g_string_replace(acl, "<Control>", "<Primary>", 0);
+
+				modified = g_object_get_data(G_OBJECT(g_action_map_lookup_action(G_ACTION_MAP(app), names[idx])), "shortcutModified") != NULL;
+				g_string_append_printf(content, "%s(gtk_accel_path \"%s\" \"%s\")\n", modified ? "" : "; ", names[idx], acl->str);
+				g_string_free(acl, TRUE);
+				g_strfreev(accels);
+				g_free(full);
+			}
+		}
+
+		gchar *path = g_build_filename(g_get_home_dir(), ".awf-accels", NULL);
+		if (!g_file_test(path, G_FILE_TEST_IS_SYMLINK))
+			g_file_set_contents(path, content->str, -1, NULL);
+		g_string_free(content, TRUE);
+		g_strfreev(names);
+		g_free(path);
 	}
 }
 
 
 // dialogs
 
-static void dialog_close(GtkWidget *widget, GtkDialog *dialog) { // ok
-
-	if (awf_trace)
-		g_printf("\033[36m[trace]\033[00m dialog_close()\n");
-
-	if (GTK_IS_WINDOW(widget))
-		gtk_window_destroy(GTK_WINDOW(widget));
-	else if (GTK_IS_WINDOW(dialog))
-		gtk_window_destroy(GTK_WINDOW(dialog));
-}
-
-static void dialog_open() { // ok
+static void dialog_open() {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m dialog_open()\n");
@@ -2834,12 +2924,12 @@ static void dialog_open() { // ok
 		g_object_unref(home);
 
 		gtk_file_chooser_set_select_multiple(GTK_FILE_CHOOSER(dialog), TRUE);
+		g_signal_connect(dialog, "response", G_CALLBACK(gtk_window_destroy), NULL);
 		gtk_window_present(GTK_WINDOW(dialog));
-		g_signal_connect(dialog, "response", G_CALLBACK(dialog_close), NULL);
 	#endif
 }
 
-static void dialog_save() { // ok
+static void dialog_save() {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m dialog_save()\n");
@@ -2876,12 +2966,12 @@ static void dialog_save() { // ok
 		gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dialog), home, NULL);
 		g_object_unref(home);
 
+		g_signal_connect(dialog, "response", G_CALLBACK(gtk_window_destroy), NULL);
 		gtk_window_present(GTK_WINDOW(dialog));
-		g_signal_connect(dialog, "response", G_CALLBACK(dialog_close), NULL);
 	#endif
 }
 
-static void dialog_message() { // todo
+static void dialog_message() {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m dialog_message()\n");
@@ -2889,133 +2979,99 @@ static void dialog_message() { // todo
 	GtkWidget *dialog = gtk_message_dialog_new(
 		GTK_WINDOW(window),
 		GTK_DIALOG_DESTROY_WITH_PARENT,
-		GTK_MESSAGE_INFO,
+		GTK_MESSAGE_QUESTION,
 		GTK_BUTTONS_YES_NO,
 		"GtkMessageDialog");
 
-	gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(dialog), _app("A widget factory is a theme preview application for GTK and Qt. It displays the various widget types in a single window allowing to see the visual effect of the applied theme."));
+	gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(dialog), "%s", _app("A widget factory is a theme preview application for GTK and Qt. It displays the various widget types in a single window allowing to see the visual effect of the applied theme."));
 
 	gchar *text = g_strdup_printf("%s - GTK %d.%d", "GtkMessageDialog", GTK_MAJOR_VERSION, GTK_MINOR_VERSION);
 	gtk_window_set_title(GTK_WINDOW(dialog), text);
 	g_free(text);
 
-	// dialog window
 	#if GTK_CHECK_VERSION (4,10,0)
 		gtk_window_set_modal(GTK_WINDOW(dialog), TRUE);
 		gtk_window_set_transient_for(GTK_WINDOW(dialog), GTK_WINDOW(window));
 	#endif
 
-	g_signal_connect(dialog, "response", G_CALLBACK(dialog_close), NULL);
+	g_signal_connect(dialog, "response", G_CALLBACK(gtk_window_destroy), NULL);
 	gtk_window_present(GTK_WINDOW(dialog));
 }
 
-static void dialog_page_setup() { // ok
+static void dialog_page_setup() {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m dialog_page_setup()\n");
-
-	//GtkWidget *dialog = gtk_page_setup_unix_dialog_new("GtkPageSetupUnixDialog", GTK_WINDOW(window));
-	//
-	// dialog window
-	//~if GTK_CHECK_VERSION (4,10,0)
-	//	gtk_window_set_modal(GTK_WINDOW(dialog), TRUE);
-	//	gtk_window_set_transient_for(GTK_WINDOW(dialog), GTK_WINDOW(window));
-	//~endif
-	//
-	//g_signal_connect(dialog, "response", G_CALLBACK(dialog_close), NULL);
-	//gtk_window_present(GTK_WINDOW(dialog));
 
 	GtkPageSetup *setup = gtk_print_run_page_setup_dialog(GTK_WINDOW(window), NULL, NULL); // @todo 4.12 segfault on close
 	g_object_unref(setup);
 }
 
-static void dialog_print() { // ok
+static void dialog_print() {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m dialog_print()\n");
-
-	//GtkWidget *dialog = gtk_print_unix_dialog_new("GtkPrintUnixDialog", GTK_WINDOW(window));
-	//
-	// dialog window
-	//~if GTK_CHECK_VERSION (4,10,0)
-	//	gtk_window_set_modal(GTK_WINDOW(dialog), TRUE);
-	//	gtk_window_set_transient_for(GTK_WINDOW(dialog), GTK_WINDOW(window));
-	//~endif
-	//
-	//g_signal_connect(dialog, "response", G_CALLBACK(dialog_close), NULL);
-	//gtk_window_present(GTK_WINDOW(dialog));
 
 	GtkPrintOperation *op = gtk_print_operation_new();
 	gtk_print_operation_run(op, GTK_PRINT_OPERATION_ACTION_PRINT_DIALOG, GTK_WINDOW(window), NULL); // @todo 4.12 segfault on close
 	g_object_unref(op);
 }
 
-static void dialog_about() { // ok
+static void dialog_about() {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m dialog_about()\n");
 
-	GdkPixbuf *pixbuf = NULL;
+	//GdkPaintable *logo = NULL;
 	#if defined (G_OS_WIN32)
-		//extern GdkPixbuf *gdk_win32_icon_to_pixbuf_libgtk_only(HICON hicon);
 		HICON hIcon = (HICON) LoadImage(GetModuleHandle(NULL), "IDI_ICON1", IMAGE_ICON, 64, 64, LR_DEFAULTSIZE);
-		//if (hIcon)
-		//	pixbuf = gdk_win32_icon_to_pixbuf_libgtk_only(hIcon);
+		//if (hIcon) @todo logo
+		//	logo = GDK_PAINTABLE(hicon_to_texture(hIcon));
 	#endif
 
-	gchar *cVersion;
-	#ifdef __STDC_VERSION__
-		if      (__STDC_VERSION__ >= 202311L) cVersion = "C23";
-		else if (__STDC_VERSION__ >= 201710L) cVersion = "C17";
-		else if (__STDC_VERSION__ >= 201112L) cVersion = "C11";
-		else if (__STDC_VERSION__ >= 199901L) cVersion = "C99";
-		else if (__STDC_VERSION__ >= 199409L) cVersion = "C95";
-		else                                  cVersion = "C (unknown)";
-	#else
-		cVersion = "C89/C90";
-	#endif
+	gchar *classic = "";
+	if (g_object_class_find_property(G_OBJECT_GET_CLASS(gtk_settings_get_default()), "gtk4-classic") != NULL)
+		classic = "\ngtk4-classic";
 
-	gchar *t1, *t2, *t3, *t4;
+	gchar *t1, *t2, *t3;
 	gtk_show_about_dialog(GTK_WINDOW(window),
 		"version", VERSION,
-		"comments", t1 = g_strdup_printf("%s\n\n%s\n%s\n\n%s\n%s",
+		"comments", t1 = g_strdup_printf("%s\n\n%s\n%s\n\n%s%s",
 			_app("A widget factory is a theme preview application for GTK and Qt. It displays the various widget types in a single window allowing to see the visual effect of the applied theme."),
 			t2 = g_strdup_printf(_app("Remove %s file"), "~/.awf-accels"),
 			_app("to reset keyboard shortcuts."),
-			t3 = g_strdup_printf(_app("compiled in %s with gtk %d.%d.%d and glib %d.%d.%d and pango %s"),
-				cVersion,
-				GTK_MAJOR_VERSION, GTK_MINOR_VERSION, GTK_MICRO_VERSION,
-				GLIB_MAJOR_VERSION, GLIB_MINOR_VERSION, GLIB_MICRO_VERSION,
-				PANGO_VERSION_STRING),
-			t4 = g_strdup_printf(_app(" started with gtk %d.%d.%d and glib %d.%d.%d and pango %s"),
-				gtk_get_major_version(), gtk_get_minor_version(), gtk_get_micro_version(),
-				glib_major_version, glib_minor_version, glib_micro_version,
-				pango_version_string())
+			t3 = get_versions(),
+			classic
 		),
 		"website", "https://github.com/luigifab/awf-extended",
-		"copyright", "Copyright © 2020-2026 Fabrice Creuzot (luigifab)\nCopyright © 2011-2017 Valère Monseur (valr)",
-		"logo", pixbuf,
-		"icon-name", pixbuf ? NULL : GETTEXT_PACKAGE,
-		"logo-icon-name", pixbuf ? NULL : GETTEXT_PACKAGE,
+		"copyright", "Copyright © 2020-2027 Fabrice Creuzot (luigifab)\nCopyright © 2011-2017 Valère Monseur (valr)",
+		//"logo", logo, // @todo logo
+		"icon-name", GETTEXT_PACKAGE,
+		"logo-icon-name", GETTEXT_PACKAGE,
 		"license", _app("A widget factory is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the free software foundation, either version 3 of the license, or (at your option) any later version."),
 		"wrap-license", TRUE,
+		"authors", (const char *[]){
+			"Fabrice Creuzot (luigifab)",
+			"Valère Monseur (valr) / original software",
+			NULL,
+		},
+		"translator-credits", _app("translator-credits"),
 		NULL);
 
 	g_free(t1);
 	g_free(t2);
 	g_free(t3);
-	g_free(t4);
 
 	#if defined (G_OS_WIN32)
 		if (hIcon) {
-			if (pixbuf)
-				g_object_unref(pixbuf);
+			//if (logo)
+			//	g_object_unref(logo);
 			DestroyIcon(hIcon);
 		}
 	#endif
 }
 
-static void dialog_inspector() { // ok
+static void dialog_inspector() {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m dialog_inspector()\n");
@@ -3023,13 +3079,12 @@ static void dialog_inspector() { // ok
 	gtk_window_set_interactive_debugging(TRUE);
 }
 
-static void dialog_calendar() { // ok
+static void dialog_calendar() {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m dialog_calendar()\n");
 
-	GtkWidget *dialog, *infobar, *label, *calendar, *area, *btn, *vbox = BOXV, *hbox;
-	gchar *text;
+	GtkWidget *infobar, *label, *calendar, *vbox = BOXV;
 
 	// info bars and calendar
 	G_GNUC_BEGIN_IGNORE_DEPRECATIONS // GTK 4.10+
@@ -3065,70 +3120,15 @@ static void dialog_calendar() { // ok
 
 	G_GNUC_END_IGNORE_DEPRECATIONS
 
-	// GtkWindow:Modal or GtkDialog
-	#if GTK_CHECK_VERSION (4,10,0)
-		dialog = gtk_window_new();
-		gtk_widget_add_css_class(dialog, "dialog");
-
-		text = g_strdup_printf("%s - GTK %d.%d", "GtkWindow:Modal", GTK_MAJOR_VERSION, GTK_MINOR_VERSION);
-		gtk_window_set_title(GTK_WINDOW(dialog), text);
-		g_free(text);
-
-		// encore une idée de génie de GTK
-		area = BOXV;
-		gtk_widget_add_css_class(area, "dialog-vbox");
-		gtk_window_set_child(GTK_WINDOW(dialog), area);
-		add_to(area, vbox, TRUE, TRUE, 0, 5); // no padding
-
-		// encore une idée de génie de GTK
-		hbox = BOXH;
-		gtk_widget_add_css_class(hbox, "dialog-action-area");
-		btn = gtk_button_new_with_mnemonic(_gtk("_Close"));
-		g_signal_connect(btn, "clicked", G_CALLBACK(dialog_close), dialog);
-		gtk_box_append(GTK_BOX(hbox), btn);
-		add_to(area, hbox, TRUE, TRUE, 0, 0);
-		gtk_widget_set_halign(hbox, GTK_ALIGN_END);
-	#else
-		dialog = gtk_dialog_new_with_buttons(NULL, GTK_WINDOW(window), GTK_DIALOG_DESTROY_WITH_PARENT, NULL, NULL);
-
-		text = g_strdup_printf("%s - GTK %d.%d", "GtkDialog", GTK_MAJOR_VERSION, GTK_MINOR_VERSION);
-		gtk_window_set_title(GTK_WINDOW(dialog), text);
-		g_free(text);
-
-		area = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
-		add_to(area, vbox, TRUE, TRUE, 5, 5);
-		btn = gtk_dialog_add_button(GTK_DIALOG(dialog), _gtk("_Close"), GTK_RESPONSE_OK);
-	#endif
-
-	if (awf_csd) {
-		gtk_window_set_decorated(GTK_WINDOW(dialog), TRUE);
-		GtkWidget *headerbardialog = gtk_header_bar_new();
-		gtk_header_bar_set_show_title_buttons(GTK_HEADER_BAR(headerbardialog), TRUE);
-		gtk_window_set_titlebar(GTK_WINDOW(dialog), headerbardialog);
-	}
-
-	// dialog window
-	#if GTK_CHECK_VERSION (4,10,0)
-		gtk_window_set_modal(GTK_WINDOW(dialog), TRUE);
-		gtk_window_set_transient_for(GTK_WINDOW(dialog), GTK_WINDOW(window));
-	#else
-		g_signal_connect(dialog, "response", G_CALLBACK(dialog_close), NULL);
-	#endif
-
-	gtk_widget_set_name(dialog, "AwfDialogWindow");
-	gtk_window_set_resizable(GTK_WINDOW(dialog), FALSE);
-	gtk_widget_set_size_request(dialog, 350, -1);
-	gtk_window_present(GTK_WINDOW(dialog));
-	gtk_widget_grab_focus(GTK_WIDGET(btn));
+	show_dialog(vbox, 350);
 }
 
-static void dialog_scales() { // ok
+static void dialog_scales() {
 
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m dialog_scales()\n");
 
-	GtkWidget *dialog, *notebook, *area, *btn, *hbox;
-	gchar *text;
+	GtkWidget *notebook;
 
 	// notebook and scales
 	notebook = gtk_notebook_new();
@@ -3139,38 +3139,45 @@ static void dialog_scales() { // ok
 		create_scales(notebook, "value bottom", GTK_POS_BOTTOM);
 		create_scales(notebook, "value left", GTK_POS_LEFT);
 
+	show_dialog(notebook, -1);
+}
+
+static void show_dialog(GtkWidget *content, int width) {
+
+	GtkWidget *dialog, *area, *btn, *hbox;
+
 	// GtkWindow:Modal or GtkDialog
 	#if GTK_CHECK_VERSION (4,10,0)
 		dialog = gtk_window_new();
 		gtk_widget_add_css_class(dialog, "dialog");
 
-		text = g_strdup_printf("%s - GTK %d.%d", "GtkWindow:Modal", GTK_MAJOR_VERSION, GTK_MINOR_VERSION);
+		gchar *text = g_strdup_printf("%s - GTK %d.%d", "GtkWindow:Modal", GTK_MAJOR_VERSION, GTK_MINOR_VERSION);
 		gtk_window_set_title(GTK_WINDOW(dialog), text);
 		g_free(text);
 
-		// encore une idée de génie de GTK
+		// lool
 		area = BOXV;
 		gtk_widget_add_css_class(area, "dialog-vbox");
 		gtk_window_set_child(GTK_WINDOW(dialog), area);
-		add_to(area, notebook, TRUE, TRUE, 0, 5); // no padding
+		add_to(area, content, TRUE, TRUE, 0, 5); // no padding
 
-		// encore une idée de génie de GTK
+		// lool
 		hbox = BOXH;
 		gtk_widget_add_css_class(hbox, "dialog-action-area");
 		btn = gtk_button_new_with_mnemonic(_gtk("_Close"));
-		g_signal_connect(btn, "clicked", G_CALLBACK(dialog_close), dialog);
 		gtk_box_append(GTK_BOX(hbox), btn);
 		add_to(area, hbox, TRUE, TRUE, 0, 0);
 		gtk_widget_set_halign(hbox, GTK_ALIGN_END);
+		g_signal_connect_swapped(btn, "clicked", G_CALLBACK(gtk_window_destroy), dialog);
 	#else
 		dialog = gtk_dialog_new_with_buttons(NULL, GTK_WINDOW(window), GTK_DIALOG_DESTROY_WITH_PARENT, NULL, NULL);
 
-		text = g_strdup_printf("%s - GTK %d.%d", "GtkDialog", GTK_MAJOR_VERSION, GTK_MINOR_VERSION);
+		gchar *text = g_strdup_printf("%s - GTK %d.%d", "GtkDialog", GTK_MAJOR_VERSION, GTK_MINOR_VERSION);
 		gtk_window_set_title(GTK_WINDOW(dialog), text);
 		g_free(text);
 
 		area = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
-		add_to(area, notebook, TRUE, TRUE, 5, 5);
+		add_to(area, content, TRUE, TRUE, 5, 5);
 		btn = gtk_dialog_add_button(GTK_DIALOG(dialog), _gtk("_Close"), GTK_RESPONSE_OK);
 	#endif
 
@@ -3181,29 +3188,29 @@ static void dialog_scales() { // ok
 		gtk_window_set_titlebar(GTK_WINDOW(dialog), headerbardialog);
 	}
 
-	// dialog window
 	#if GTK_CHECK_VERSION (4,10,0)
 		gtk_window_set_modal(GTK_WINDOW(dialog), TRUE);
 		gtk_window_set_transient_for(GTK_WINDOW(dialog), GTK_WINDOW(window));
 	#else
-		g_signal_connect(dialog, "response", G_CALLBACK(dialog_close), NULL);
+		g_signal_connect(dialog, "response", G_CALLBACK(gtk_window_destroy), NULL);
 	#endif
 
 	gtk_widget_set_name(dialog, "AwfDialogWindow");
 	gtk_window_set_resizable(GTK_WINDOW(dialog), FALSE);
-	gtk_window_present(GTK_WINDOW(dialog));
+	gtk_widget_set_size_request(dialog, width, -1);
 	gtk_widget_grab_focus(GTK_WIDGET(btn));
+	gtk_window_present(GTK_WINDOW(dialog));
 }
 
 
-// gtk-scroll-tabs for GTK 4.x | so same GTK 2.24 3.x 4.x & Qt 5.x 6.x
+// gtk-scroll-tabs for GTK 4.x | so same GTK 2.24 3.x 4.x & Qt 4.8 5.x 6.x
 // @see https://github.com/mate-desktop/mate-control-center/blob/master/capplets/common/capplet-util.c
 // for on_scrolltabs source function is capplet_dialog_page_scroll_event_cb
 //  of mate-appearance-properties from mate-control-center, GNU GPL 2.0+
 
 static gboolean on_scrolltabs(GtkEventControllerScroll *event, double dx, double dy, GtkWidget *widget) {
 
-	// gtk-scroll-tabs for GTK 4.x | so same GTK 2.24 3.x 4.x & Qt 5.x 6.x
+	// gtk-scroll-tabs for GTK 4.x | so same GTK 2.24 3.x 4.x & Qt 4.8 5.x 6.x
 	GtkWidget *child, *eventWidget, *actionWidget;
 	GtkNotebook *notebook;
 

@@ -1,9 +1,9 @@
 Name:          awf-qt5
-Version:       4.2.0
+Version:       4.3.0
 Release:       %mkrel 1
 Summary:       Theme preview application for Qt 5
 Summary(fr):   Application d'aperçu de thème pour Qt 5
-License:       GPLv3+
+License:       GPLv3+ and MIT
 Group:         Development/Basic
 URL:           https://github.com/luigifab/awf-extended
 Source0:       %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
@@ -12,6 +12,7 @@ BuildRequires: aspell-fr
 BuildRequires: autoconf
 BuildRequires: automake
 BuildRequires: desktop-file-utils
+BuildRequires: librsvg
 BuildRequires: gcc-c++
 BuildRequires: gettext
 BuildRequires: qt5-devel
@@ -21,6 +22,7 @@ Requires:      hicolor-icon-theme
 Recommends:    qt5-globalqss
 Recommends:    qtsvg5
 Suggests:      libnotify >= 0.7.0
+
 
 %description %{expand:
 A widget factory is a theme preview application for GTK and Qt. It
@@ -38,7 +40,7 @@ Ce paquet fournit le programme pour Qt 5.}
 
 
 %prep
-%autosetup -q -n awf-extended-%{version}
+%setup -q -n awf-extended-%{version}
 
 %build
 autoreconf -fi
@@ -54,6 +56,7 @@ autoreconf -fi
 %doc README.md
 %{_bindir}/%{name}
 %{_datadir}/applications/%{name}.desktop
+%{_datadir}/metainfo/fr.luigifab.awfqt5.metainfo.xml
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 %{_datadir}/icons/hicolor/scalable/apps/%{name}.svg
 %{_datadir}/bash-completion/completions/%{name}
@@ -61,6 +64,9 @@ autoreconf -fi
 
 
 %changelog
+* Fri Jan 01 2027 Fabrice Creuzot <code@luigifab.fr> - 4.3.0-1pclos2027
+- New upstream release
+
 * Tue Jul 07 2026 Fabrice Creuzot <code@luigifab.fr> - 4.2.0-1pclos2026
 - Initial PCLinuxOS package release
 

@@ -1,4 +1,4 @@
-# Made in ChatGPT and Copilot
+# Made with ChatGPT and Copilot and fixed by Claude Opus 5.5
 # Licensed under the MIT License
 _awf_qt5_complete() {
 	local cur prev opts all_opts single_opts
@@ -6,7 +6,7 @@ _awf_qt5_complete() {
 	cur="${COMP_WORDS[COMP_CWORD]}"
 	prev="${COMP_WORDS[COMP_CWORD-1]}"
 
-	all_opts=(-h --help -v --version -l --list -t --theme -s --screenshot --ltr --rtl)
+	all_opts=(-h --help -v --version -l --list -t --theme -s --screenshot --ltr --rtl -stylesheet --stylesheet -reverse --reverse)
 	single_opts=(-h --help -v --version -l --list)
 	declare -A opt_aliases=(
 		[-h]=--help
@@ -19,8 +19,10 @@ _awf_qt5_complete() {
 		[--theme]=-t
 		[-s]=--screenshot
 		[--screenshot]=-s
-		[--rtl]=--ltr
-		[--ltr]=--rtl
+		[-stylesheet]=--stylesheet
+		[--stylesheet]=-stylesheet
+		[-reverse]=--reverse
+		[--reverse]=-reverse
 	)
 
 	case "$prev" in
@@ -28,16 +30,35 @@ _awf_qt5_complete() {
 			return 1 # stop
 			;;
 		-s|--screenshot)
-			compopt -o nospace
-			COMPREPLY=( $(compgen -d -- "$cur") )
-			for i in "${!COMPREPLY[@]}"; do
-				COMPREPLY[$i]="${COMPREPLY[$i]}/"
-			done
+			compopt -o filenames
+			local dir
+			while IFS= read -r dir; do
+				COMPREPLY+=("$dir")
+			done < <(compgen -d -- "${2//\\/}")
 			return 0
 			;;
 		-t|--theme)
-			local themes=$(awf-qt5 -l 2>/dev/null | awk '{$1=$1};1') # trim + handle list
-			COMPREPLY=( $(compgen -W "$themes" -- "$cur") )
+			local theme
+			while IFS= read -r theme; do
+				if [[ "$theme" == "${2//\\/}"* ]]; then
+					if [[ "$cur" == [\"\']* ]]; then
+						COMPREPLY+=("$theme")
+					else
+						COMPREPLY+=("$(printf '%q' "$theme")")
+					fi
+				fi
+			done < <(awf-qt5 -l 2>/dev/null)
+			return 0
+			;;
+		-stylesheet|--stylesheet)
+			compopt -o filenames
+			local entry
+			while IFS= read -r entry; do
+				COMPREPLY+=("$entry")
+			done < <({
+				compgen -d -- "${2//\\/}"
+				compgen -f -- "${2//\\/}" | grep '\.qss$'
+			} | sort -u)
 			return 0
 			;;
 	esac
@@ -48,13 +69,25 @@ _awf_qt5_complete() {
 		if [[ "$word" == -* ]]; then
 			used+=("$word")
 			[[ -n "${opt_aliases[$word]}" ]] && used+=("${opt_aliases[$word]}")
+
+			case "$word" in
+				--rtl)
+					used+=(--ltr --reverse -reverse)
+					;;
+				--ltr)
+					used+=(--rtl --reverse -reverse)
+					;;
+				--reverse|-reverse)
+					used+=(--rtl --ltr)
+					;;
+			esac
 		fi
 	done
 
 	local hide_single_use=false
 	for word in "${used[@]}"; do
 		case "$word" in
-			-t|--theme|-s|--screenshot|--ltr|--rtl)
+			-t|--theme|-s|--screenshot|--ltr|--rtl|-stylesheet|--stylesheet|-reverse|--reverse)
 				hide_single_use=true
 				break
 				;;
@@ -76,6 +109,6 @@ _awf_qt5_complete() {
 	done
 
 	opts=${remaining_opts[*]}
-	COMPREPLY=( $(compgen -W "$opts" -- "$cur") )
+	COMPREPLY=($(compgen -W "$opts" -- "$cur"))
 }
 complete -F _awf_qt5_complete awf-qt5

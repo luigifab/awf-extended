@@ -1,12 +1,13 @@
 pkgname=awf-qt6
-pkgver=4.2.0
+pkgver=4.3.0
 pkgrel=1
 pkgdesc='Theme preview application for Qt 6'
 url='https://github.com/luigifab/awf-extended'
-license=('GPL3')
+license=('GPL3' 'MIT')
 arch=('x86_64')
-depends=('qt6-base' 'desktop-file-utils' 'hicolor-icon-theme')
-optdepends=('qt6-style-globalqss: for theme support')
+depends=('qt6-base' 'hicolor-icon-theme')
+optdepends=('qt6-style-globalqss: for theme support' 'qt6-svg: for svg images')
+makedepends=('desktop-file-utils' 'librsvg' 'ttf-dejavu')
 #makedepends=('autoconf' 'automake' 'desktop-file-utils' 'gcc' 'gettext' 'qt6-base')
 source=("https://github.com/luigifab/awf-extended/archive/v${pkgver}/awf-extended-${pkgver}.tar.gz")
 sha256sums=('SKIP')
@@ -18,7 +19,7 @@ prepare() {
 build() {
   cd "$pkgname-$pkgver"
   autoreconf -fi
-  ./configure --enable-only-qt6
+  ./configure --prefix=/usr --enable-only-qt6
   make -s
 }
 
@@ -26,5 +27,5 @@ package() {
   cd "$pkgname-$pkgver"
   make install DESTDIR="$pkgdir"
   install -Dpm 644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
-  #install -Dpm 644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  #install -Dpm 644 LICENSE  "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

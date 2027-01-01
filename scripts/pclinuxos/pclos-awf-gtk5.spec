@@ -1,9 +1,9 @@
 Name:          awf-gtk5
-Version:       4.2.0
+Version:       4.3.0
 Release:       %mkrel 1
 Summary:       Theme preview application for GTK 5
 Summary(fr):   Application d'aperçu de thème pour GTK 5
-License:       GPLv3+
+License:       GPLv3+ and MIT
 Group:         Development/Basic
 URL:           https://github.com/luigifab/awf-extended
 Source0:       %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
@@ -13,12 +13,14 @@ BuildRequires: autoconf
 BuildRequires: automake
 BuildRequires: desktop-file-utils
 BuildRequires: libnotify-devel >= 0.7.0
+BuildRequires: librsvg
 BuildRequires: gcc
 BuildRequires: gettext
 BuildRequires: gtk5-devel
 Requires:      gtk5
 Requires:      hicolor-icon-theme
 Requires:      libnotify >= 0.7.0
+
 
 
 
@@ -38,7 +40,7 @@ Ce paquet fournit le programme pour GTK 5.}
 
 
 %prep
-%autosetup -q -n awf-extended-%{version}
+%setup -q -n awf-extended-%{version}
 
 %build
 autoreconf -fi
@@ -54,6 +56,7 @@ autoreconf -fi
 %doc README.md
 %{_bindir}/%{name}
 %{_datadir}/applications/%{name}.desktop
+%{_datadir}/metainfo/fr.luigifab.awfgtk5.metainfo.xml
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 %{_datadir}/icons/hicolor/scalable/apps/%{name}.svg
 %{_datadir}/bash-completion/completions/%{name}
@@ -61,8 +64,11 @@ autoreconf -fi
 
 
 %changelog
-* Tue Jul 07 2026 Fabrice Creuzot <code@luigifab.fr> - 4.2.0-1pclos2026
+* Fri Jan 01 2027 Fabrice Creuzot <code@luigifab.fr> - 4.3.0-1pclos2027
 - Initial PCLinuxOS package release
+
+
+
 
 
 
