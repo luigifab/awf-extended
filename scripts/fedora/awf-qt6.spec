@@ -23,6 +23,7 @@ Suggests:      libnotify >= 0.7.0
 
 
 
+
 %description %{expand:
 A widget factory is a theme preview application for GTK and Qt. It
 displays the various widget types in a single window allowing to see

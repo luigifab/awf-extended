@@ -8,7 +8,6 @@ Group:         Development/Basic
 URL:           https://github.com/luigifab/awf-extended
 Source0:       %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
-BuildRequires: aspell-fr
 BuildRequires: autoconf
 BuildRequires: automake
 BuildRequires: desktop-file-utils
@@ -21,6 +20,7 @@ BuildRequires: gtk2-devel >= 2.24.0
 Requires:      gtk2 >= 2.24.0
 Requires:      hicolor-icon-theme
 Requires:      libnotify >= 0.7.0
+
 
 
 
@@ -95,6 +95,7 @@ autoreconf -fi
 
 * Mon Mar 03 2025 Fabrice Creuzot <code@luigifab.fr> - 2.8.1-1.mga
 - Initial Mageia package release (Closes: mbz#32827)
+
 
 
 

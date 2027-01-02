@@ -1121,7 +1121,7 @@ static void create_widgets(GtkWidget *root) {
 			create_frames(hboxFrame1, hboxFrame2);
 
 		gtk_paned_pack2(GTK_PANED(vpane), hpane2, TRUE, FALSE);
-		//gtk_widget_set_size_request(hpane2, -1, 119); // The 120
+		//gtk_widget_set_size_request(hpane2, -1, 124); // The 125
 
 			gtk_box_set_homogeneous(GTK_BOX(hboxNotebook1), TRUE);
 			gtk_box_set_spacing(GTK_BOX(hboxNotebook1), 3);

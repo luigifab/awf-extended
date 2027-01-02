@@ -8,7 +8,6 @@ Group:         Development/Basic
 URL:           https://github.com/luigifab/awf-extended
 Source0:       %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
-BuildRequires: aspell-fr
 BuildRequires: autoconf
 BuildRequires: automake
 BuildRequires: desktop-file-utils
@@ -23,6 +22,7 @@ Requires:      gtk3 >= 3.24.1
 Requires:      libhandy >= 1.0.0
 Requires:      hicolor-icon-theme
 Requires:      libnotify >= 0.7.0
+
 
 %description %{expand:
 A widget factory is a theme preview application for GTK and Qt. It
@@ -69,6 +69,7 @@ autoreconf -fi
 
 * Fri Jan 01 2027 Fabrice Creuzot <code@luigifab.fr> - 4.3.0-1.mga
 - Initial Mageia package release (Closes: mbz#32827)
+
 
 
 

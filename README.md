@@ -74,7 +74,7 @@ Start the server with `broadwayd &` and run `GDK_BACKEND=broadway awf-gtk3`, the
 
 For GTK, it requires **GTK 2.24** or **GTK 3.0+** *(including 3.24)* or **GTK 4.0+** *(including 4.25)*, *GLIB 2.28+*, *libnotify 0.7+*.
 
-For GTK4+Adwaita, it requires **GTK 4.14+** *(including 4.25)*, *Adwaita 1.5+*, *GLIB 2.68+*, *libnotify 0.7+*.
+For GTK4+Adwaita, it requires **GTK 4.8+** *(including 4.25)*, *Adwaita 1.2+*, *GLIB 2.68+*, *libnotify 0.7+*.
 
 For GTK3+Handy, it requires **GTK 3.24+**, *Handy 1.0+*, *GLIB 2.44+*, *libnotify 0.7+*.
 
@@ -214,7 +214,7 @@ ls ~/.themes/yourtheme/qt6/*.qss | entr killall -s SIGHUP awf-qt6
 
 ## Copyright
 
-- Current version: 4.4.0~nightly20261231
+- Current version: 4.4.0~nightly20270102
 - Compatibility: GTK 2.24 / 3.0..3.24 / 4.0..4.25, Qt 4.8 / 5.2..5.15 / 6.0..6.12, Adwaita 1.5..1.10, Handy 1.0..1.8
 - Links: [luigifab.fr](https://www.luigifab.fr/gtkqt/awf-extended) - [github.com](https://github.com/luigifab/awf-extended) - [ppa/dpa](https://launchpad.net/~luigifab/+archive/ubuntu/packages)
 

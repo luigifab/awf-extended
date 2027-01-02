@@ -1285,11 +1285,11 @@ static void create_widgets(AwfVBox *root) { // @todo
 
 		vpane->addWidget(hpane2);
 
-			//wboxNotebook1->setMinimumHeight(120); // The 120
+			//wboxNotebook1->setMinimumHeight(124); // The 125
 			wboxNotebook1->setLayout(hboxNotebook1);
 			hpane2->addWidget(wboxNotebook1);
 
-			//wboxNotebook2->setMinimumHeight(120); // The 120
+			//wboxNotebook2->setMinimumHeight(124); // The 125
 			wboxNotebook2->setLayout(hboxNotebook2);
 			hpane2->addWidget(wboxNotebook2);
 

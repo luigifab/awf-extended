@@ -1,0 +1,24 @@
+# Made by Claude Opus 5.6
+name: Upload packages
+description: Upload each package without zip (archive=false allows only one file per step)
+runs:
+  using: composite
+  steps:
+    - uses: actions/upload-artifact@v7
+      with: { path: "scripts/nightly/builder/awf-adw*", archive: false, if-no-files-found: ignore }
+    - uses: actions/upload-artifact@v7
+      with: { path: "scripts/nightly/builder/awf-hdy*", archive: false, if-no-files-found: ignore }
+    - uses: actions/upload-artifact@v7
+      with: { path: "scripts/nightly/builder/awf-gtk2*", archive: false, if-no-files-found: ignore }
+    - uses: actions/upload-artifact@v7
+      with: { path: "scripts/nightly/builder/awf-gtk3*", archive: false, if-no-files-found: ignore }
+    - uses: actions/upload-artifact@v7
+      with: { path: "scripts/nightly/builder/awf-gtk4*", archive: false, if-no-files-found: ignore }
+    - uses: actions/upload-artifact@v7
+      with: { path: "scripts/nightly/builder/awf-qt4_*", archive: false, if-no-files-found: ignore }
+    - uses: actions/upload-artifact@v7
+      with: { path: "scripts/nightly/builder/awf-qt4-static*", archive: false, if-no-files-found: ignore }
+    - uses: actions/upload-artifact@v7
+      with: { path: "scripts/nightly/builder/awf-qt5*", archive: false, if-no-files-found: ignore }
+    - uses: actions/upload-artifact@v7
+      with: { path: "scripts/nightly/builder/awf-qt6*", archive: false, if-no-files-found: ignore }

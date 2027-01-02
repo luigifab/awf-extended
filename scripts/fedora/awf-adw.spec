@@ -14,12 +14,13 @@ BuildRequires: libnotify-devel >= 0.7.0
 BuildRequires: librsvg2-tools
 BuildRequires: gcc
 BuildRequires: gettext
-BuildRequires: gtk4-devel >= 4.14.0
-BuildRequires: libadwaita-devel >= 1.5.0
-Requires:      gtk4 >= 4.14.0
-Requires:      libadwaita >= 1.5.0
+BuildRequires: gtk4-devel >= 4.8.0
+BuildRequires: libadwaita-devel >= 1.2.0
+Requires:      gtk4 >= 4.8.0
+Requires:      libadwaita >= 1.2.0
 Requires:      hicolor-icon-theme
 Requires:      libnotify >= 0.7.0
+
 
 
 

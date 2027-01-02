@@ -1,6 +1,6 @@
 /**
  * Forked  M/10/03/2020
- * Updated J/31/12/2026
+ * Updated S/02/01/2027
  *
  * Copyright 2020-2027 | Fabrice Creuzot (luigifab) <code~luigifab~fr>
  * https://github.com/luigifab/awf-extended
@@ -42,7 +42,7 @@
  *  diff -U0 --color=always --ignore-all-space --ignore-blank-lines -I GETTEXT_PACKAGE -I _application_window_ -I _header_bar_pack_ code/gtk-awf/src/awf-gtk4.c code/gtk-awf/src/awf-adw.c | sed -e '/\*  Ubuntu/d' -e 's/\x1b\[31m/\x1b[36m/g' -e 's/\x1b\[36m\(@@.*@@\)/\x1b[37m\1/g' | most
  *  it replaces: red by cyan + cyan for @@ lines with white
  *
- * This source file is working with GTK 4.14+ and Adwaita 1.5+ and GLIB 2.76+ (like GTK 4.14.0, else 2.68+)
+ * This source file is working with GTK 4.8+ and Adwaita 1.2+ and GLIB 2.68+ (2.66 like GTK 4.8.0, 2.68 for g_string_replace)
  */
 
 #pragma GCC diagnostic push
@@ -78,6 +78,15 @@
 #define SEPV (gtk_separator_new (GTK_ORIENTATION_VERTICAL))
 #define PANEH (gtk_paned_new (GTK_ORIENTATION_HORIZONTAL))
 #define PANEV (gtk_paned_new (GTK_ORIENTATION_VERTICAL))
+
+// AdwToolbarView or GtkBox
+#if !ADW_CHECK_VERSION (1,4,0)
+	#define ADW_TOOLBAR_VIEW GTK_BOX
+	#define adw_toolbar_view_new() BOXV
+	#define adw_toolbar_view_add_top_bar gtk_box_append
+	#define adw_toolbar_view_add_bottom_bar gtk_box_append
+	#define adw_toolbar_view_set_content(x, y) (gtk_widget_set_vexpand(y, TRUE), gtk_box_append(x, y))
+#endif
 
 // Test.Open instead of <AWF>/Test/Open for GTK 4.25+
 #define AWF_OPEN "Test.Open"
@@ -121,7 +130,7 @@
 // global variables
 static gboolean awf_debug = FALSE;
 static gboolean awf_trace = FALSE;
-static gboolean awf_brkps = TRUE;
+static gboolean awf_brkps = FALSE;
 static GHashTable *hash_system_theme = NULL;
 static GHashTable *hash_user_theme = NULL;
 static GList *list_system_theme = NULL;
@@ -213,7 +222,9 @@ int main(int argc, gchar **argv) {
 
 	awf_debug = (g_getenv("AWF_DEBUG") != NULL) && (strcmp(g_getenv("AWF_DEBUG"), "0") != 0);
 	awf_trace = (g_getenv("AWF_TRACE") != NULL) && (strcmp(g_getenv("AWF_TRACE"), "0") != 0);
-	awf_brkps = (g_getenv("AWF_BREAKPOINTS") == NULL) || (strcmp(g_getenv("AWF_BREAKPOINTS"), "0") != 0);
+	#if ADW_CHECK_VERSION (1,4,0)
+		awf_brkps = (g_getenv("AWF_BREAKPOINTS") == NULL) || (strcmp(g_getenv("AWF_BREAKPOINTS"), "0") != 0);
+	#endif
 
 	current_theme = g_strdup("auto");
 	opt_theme     = g_strdup("auto");
@@ -953,7 +964,7 @@ static gboolean take_screenshot(void *reloaded) { // without window borders
 	// remove headerbar and extra spaces for screenshot
 	GtkWidget *child = adw_application_window_get_content(ADW_APPLICATION_WINDOW(window));
 	if (gtk_widget_compute_bounds(child, window, &bounds)) {
-		width  = (int) (bounds.origin.x + bounds.size.width - 3); // @todo why -3 ?
+		width  = (int) (bounds.origin.x * 2 + bounds.size.width); // * 2 for negative margin
 		height = (int) (bounds.origin.y + bounds.size.height);
 	}
 
@@ -1271,13 +1282,16 @@ static void create_window(GtkApplication *app) {
 	g_signal_connect(event, "key-pressed", G_CALLBACK(accels_keypad), NULL);
 	gtk_widget_add_controller(window, event);
 	g_signal_connect(gtk_window_get_toplevels(), "items-changed", G_CALLBACK(accels_dialog), app);
-	g_signal_connect(adw_application_window_get_dialogs(ADW_APPLICATION_WINDOW(window)), "items-changed", G_CALLBACK(accels_dialog), app);
+	#if ADW_CHECK_VERSION (1,5,0)
+		g_signal_connect(adw_application_window_get_dialogs(ADW_APPLICATION_WINDOW(window)), "items-changed", G_CALLBACK(accels_dialog), app);
+	#endif
 
 	gtk_widget_grab_focus(gtk_widget_get_first_child(toolbar)); // focus on the first toolbar button
 	gtk_window_present(GTK_WINDOW(window));
 	accels_attach(menubar); // enable accels change
 	g_signal_connect_swapped(menubar, "notify::menu-model", G_CALLBACK(accels_attach), menubar); // enable again accels change after a breakpoint
 
+	#if ADW_CHECK_VERSION (1,4,0)
 	if (awf_brkps && breakpoints) {
 		// not yet applied
 		apply_natural_size();
@@ -1286,6 +1300,7 @@ static void create_window(GtkApplication *app) {
 			adw_application_window_add_breakpoint(ADW_APPLICATION_WINDOW(window), g_ptr_array_index(breakpoints, idx));
 		g_ptr_array_free(breakpoints, TRUE);
 	}
+	#endif
 }
 
 static GPtrArray* create_widgets(GtkWidget *root) {
@@ -1383,7 +1398,7 @@ static GPtrArray* create_widgets(GtkWidget *root) {
 
 		gtk_paned_set_end_child(GTK_PANED(vpane), hpane2);
 		gtk_paned_set_shrink_end_child(GTK_PANED(vpane), FALSE);
-		//gtk_widget_set_size_request(hpane2, -1, 120); // The 120
+		//gtk_widget_set_size_request(hpane2, -1, 125); // The 125
 
 			gtk_box_set_homogeneous(GTK_BOX(hboxNotebook1), TRUE);
 			gtk_box_set_spacing(GTK_BOX(hboxNotebook1), 3);
@@ -1406,6 +1421,7 @@ static GPtrArray* create_widgets(GtkWidget *root) {
 			create_notebooks(hboxNotebook1, hboxNotebook2);
 
 	// layout breakpoints
+	#if ADW_CHECK_VERSION (1,4,0)
 	if (awf_brkps) {
 
 		GPtrArray *breakpoints = g_ptr_array_new();
@@ -1571,6 +1587,7 @@ static GPtrArray* create_widgets(GtkWidget *root) {
 
 		return breakpoints;
 	}
+	#endif
 
 	return NULL;
 }
@@ -1879,16 +1896,28 @@ static void create_otherbuttons(GtkWidget *root1, GtkWidget *root2, GtkWidget *r
 	gtk_widget_set_sensitive(button4, FALSE);
 
 	// GTK_COLOR_DIALOG_BUTTON or GTK_COLOR_BUTTON
-	button5 = gtk_color_dialog_button_new(gtk_color_dialog_new());
+	#if GTK_CHECK_VERSION (4,10,0)
+		button5 = gtk_color_dialog_button_new(gtk_color_dialog_new());
+		gtk_widget_set_tooltip_text(button5, _app("Choose a color"));
+	#else
+		button5 = gtk_color_button_new();
+		gtk_widget_set_tooltip_text(button5, _app("Choose a color"));
+	#endif
 	g_signal_connect_swapped(gtk_settings_get_default(), "notify::gtk-theme-name", G_CALLBACK(update_color_button), button5);
-	gtk_widget_set_tooltip_text(button5, _app("Choose a color"));
 	update_color_button(button5);
 
 	// GTK_FONT_DIALOG_BUTTON or GTK_FONT_BUTTON
-	button6 = gtk_font_dialog_button_new(gtk_font_dialog_new());
-	find_and_update_labels(button6);
-	gtk_widget_set_size_request(button6, 186, -1); // The 186
-	gtk_widget_set_tooltip_text(button6, _app("Choose a font"));
+	#if GTK_CHECK_VERSION (4,10,0)
+		button6 = gtk_font_dialog_button_new(gtk_font_dialog_new());
+		find_and_update_labels(button6);
+		gtk_widget_set_size_request(button6, 186, -1); // The 186
+		gtk_widget_set_tooltip_text(button6, _app("Choose a font"));
+	#else
+		button6 = gtk_font_button_new();
+		find_and_update_labels(button6);
+		gtk_widget_set_size_request(button6, 186, -1); // The 186
+		gtk_widget_set_tooltip_text(button6, _app("Choose a font"));
+	#endif
 
 	// GTK_BUTTON
 	button7 = gtk_button_new_with_label(_app("Choose a file"));
@@ -3160,18 +3189,42 @@ static void dialog_open() {
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m dialog_open()\n");
 
-	GtkFileDialog *dialog = gtk_file_dialog_new();
+	#if GTK_CHECK_VERSION (4,10,0)
+		GtkFileDialog *dialog = gtk_file_dialog_new();
 
-	gchar *text = g_strdup_printf("%s - GTK %d.%d Adwaita %d.%d", "GtkFileDialog:Open", GTK_MAJOR_VERSION, GTK_MINOR_VERSION, ADW_MAJOR_VERSION, ADW_MINOR_VERSION);
-	gtk_file_dialog_set_title(dialog, text);
-	g_free(text);
+		gchar *text = g_strdup_printf("%s - GTK %d.%d Adwaita %d.%d", "GtkFileDialog:Open", GTK_MAJOR_VERSION, GTK_MINOR_VERSION, ADW_MAJOR_VERSION, ADW_MINOR_VERSION);
+		gtk_file_dialog_set_title(dialog, text);
+		g_free(text);
 
-	GFile *home = g_file_new_for_path(g_get_home_dir());
-	gtk_file_dialog_set_initial_folder(dialog, home);
-	g_object_unref(home);
+		GFile *home = g_file_new_for_path(g_get_home_dir());
+		gtk_file_dialog_set_initial_folder(dialog, home);
+		g_object_unref(home);
 
-	gtk_file_dialog_open_multiple(dialog, GTK_WINDOW(window), NULL, NULL, NULL);
-	g_object_unref(dialog);
+		gtk_file_dialog_open_multiple(dialog, GTK_WINDOW(window), NULL, NULL, NULL);
+		g_object_unref(dialog);
+	#else
+		GtkWidget *dialog = gtk_file_chooser_dialog_new(
+			"GtkFileChooserDialog:Open",
+			GTK_WINDOW(window),
+			GTK_FILE_CHOOSER_ACTION_OPEN,
+			_gtk("_Cancel"),
+			GTK_RESPONSE_CANCEL,
+			_gtk("_Open"),
+			GTK_RESPONSE_ACCEPT,
+			NULL);
+
+		gchar *text = g_strdup_printf("%s - GTK %d.%d Adwaita %d.%d", "GtkFileChooserDialog:Open", GTK_MAJOR_VERSION, GTK_MINOR_VERSION, ADW_MAJOR_VERSION, ADW_MINOR_VERSION);
+		gtk_window_set_title(GTK_WINDOW(dialog), text);
+		g_free(text);
+
+		GFile *home = g_file_new_for_path(g_get_home_dir());
+		gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dialog), home, NULL);
+		g_object_unref(home);
+
+		gtk_file_chooser_set_select_multiple(GTK_FILE_CHOOSER(dialog), TRUE);
+		g_signal_connect(dialog, "response", G_CALLBACK(gtk_window_destroy), NULL);
+		gtk_window_present(GTK_WINDOW(dialog));
+	#endif
 }
 
 static void dialog_save() {
@@ -3179,18 +3232,41 @@ static void dialog_save() {
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m dialog_save()\n");
 
-	GtkFileDialog *dialog = gtk_file_dialog_new();
+	#if GTK_CHECK_VERSION (4,10,0)
+		GtkFileDialog *dialog = gtk_file_dialog_new();
 
-	gchar *text = g_strdup_printf("%s - GTK %d.%d Adwaita %d.%d", "GtkFileDialog:Save", GTK_MAJOR_VERSION, GTK_MINOR_VERSION, ADW_MAJOR_VERSION, ADW_MINOR_VERSION);
-	gtk_file_dialog_set_title(dialog, text);
-	g_free(text);
+		gchar *text = g_strdup_printf("%s - GTK %d.%d Adwaita %d.%d", "GtkFileDialog:Save", GTK_MAJOR_VERSION, GTK_MINOR_VERSION, ADW_MAJOR_VERSION, ADW_MINOR_VERSION);
+		gtk_file_dialog_set_title(dialog, text);
+		g_free(text);
 
-	GFile *home = g_file_new_for_path(g_get_home_dir());
-	gtk_file_dialog_set_initial_folder(dialog, home);
-	g_object_unref(home);
+		GFile *home = g_file_new_for_path(g_get_home_dir());
+		gtk_file_dialog_set_initial_folder(dialog, home);
+		g_object_unref(home);
 
-	gtk_file_dialog_save(dialog, GTK_WINDOW(window), NULL, NULL, NULL);
-	g_object_unref(dialog);
+		gtk_file_dialog_save(dialog, GTK_WINDOW(window), NULL, NULL, NULL);
+		g_object_unref(dialog);
+	#else
+		GtkWidget *dialog = gtk_file_chooser_dialog_new(
+			"GtkFileChooserDialog:Save",
+			GTK_WINDOW(window),
+			GTK_FILE_CHOOSER_ACTION_SAVE,
+			_gtk("_Cancel"),
+			GTK_RESPONSE_CANCEL,
+			_gtk("_Save"),
+			GTK_RESPONSE_ACCEPT,
+			NULL);
+
+		gchar *text = g_strdup_printf("%s - GTK %d.%d Adwaita %d.%d", "GtkFileChooserDialog:Save", GTK_MAJOR_VERSION, GTK_MINOR_VERSION, ADW_MAJOR_VERSION, ADW_MINOR_VERSION);
+		gtk_window_set_title(GTK_WINDOW(dialog), text);
+		g_free(text);
+
+		GFile *home = g_file_new_for_path(g_get_home_dir());
+		gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dialog), home, NULL);
+		g_object_unref(home);
+
+		g_signal_connect(dialog, "response", G_CALLBACK(gtk_window_destroy), NULL);
+		gtk_window_present(GTK_WINDOW(dialog));
+	#endif
 }
 
 static void dialog_message() {
@@ -3198,15 +3274,27 @@ static void dialog_message() {
 	if (awf_trace)
 		g_printf("\033[36m[trace]\033[00m dialog_message()\n");
 
-	gchar *text = g_strdup_printf("%s - GTK %d.%d Adwaita %d.%d", "AdwAlertDialog", GTK_MAJOR_VERSION, GTK_MINOR_VERSION, ADW_MAJOR_VERSION, ADW_MINOR_VERSION);
+	#if ADW_CHECK_VERSION (1,5,0)
+		gchar *text = g_strdup_printf("%s - GTK %d.%d Adwaita %d.%d", "AdwAlertDialog", GTK_MAJOR_VERSION, GTK_MINOR_VERSION, ADW_MAJOR_VERSION, ADW_MINOR_VERSION);
 
-	AdwDialog *dialog = adw_alert_dialog_new(text, _app("A widget factory is a theme preview application for GTK and Qt. It displays the various widget types in a single window allowing to see the visual effect of the applied theme."));
-	adw_alert_dialog_add_responses(ADW_ALERT_DIALOG(dialog), "no", _gtk("_No"), "yes", _gtk("_Yes"), NULL);
-	adw_alert_dialog_set_default_response(ADW_ALERT_DIALOG(dialog), "yes");
-	adw_alert_dialog_set_close_response(ADW_ALERT_DIALOG(dialog), "no");
+		AdwDialog *dialog = adw_alert_dialog_new(text, _app("A widget factory is a theme preview application for GTK and Qt. It displays the various widget types in a single window allowing to see the visual effect of the applied theme."));
+		adw_alert_dialog_add_responses(ADW_ALERT_DIALOG(dialog), "no", _gtk("_No"), "yes", _gtk("_Yes"), NULL);
+		adw_alert_dialog_set_default_response(ADW_ALERT_DIALOG(dialog), "yes");
+		adw_alert_dialog_set_close_response(ADW_ALERT_DIALOG(dialog), "no");
 
-	adw_dialog_present(dialog, window);
-	g_free(text);
+		adw_dialog_present(dialog, window);
+		g_free(text);
+	#else
+		gchar *text = g_strdup_printf("%s - GTK %d.%d Adwaita %d.%d", "AdwMessageDialog", GTK_MAJOR_VERSION, GTK_MINOR_VERSION, ADW_MAJOR_VERSION, ADW_MINOR_VERSION);
+
+		GtkWidget *dialog = adw_message_dialog_new(GTK_WINDOW(window), text, _app("A widget factory is a theme preview application for GTK and Qt. It displays the various widget types in a single window allowing to see the visual effect of the applied theme."));
+		adw_message_dialog_add_responses(ADW_MESSAGE_DIALOG(dialog), "no", _gtk("_No"), "yes", _gtk("_Yes"), NULL);
+		adw_message_dialog_set_default_response(ADW_MESSAGE_DIALOG(dialog), "yes");
+		adw_message_dialog_set_close_response(ADW_MESSAGE_DIALOG(dialog), "no");
+
+		gtk_window_present(GTK_WINDOW(dialog));
+		g_free(text);
+	#endif
 }
 
 static void dialog_page_setup() {
@@ -3245,7 +3333,11 @@ static void dialog_about() {
 		classic = "\ngtk4-classic";
 
 	gchar *t1, *t2, *t3;
+	#if ADW_CHECK_VERSION (1,5,0)
 	adw_show_about_dialog(window,
+	#else
+	adw_show_about_window(GTK_WINDOW(window),
+	#endif
 		"application-name", "awf-adw",
 		"application-icon", GETTEXT_PACKAGE, // @todo logo
 		"version", VERSION,
@@ -3305,26 +3397,48 @@ static void dialog_calendar() {
 	GtkWidget *infobar, *calendar, *vbox = BOXV;
 
 	// info bars and calendar
-	infobar = adw_banner_new(_app("This is an info bar."));
-	adw_banner_set_button_label(ADW_BANNER(infobar), _gtk("_OK"));
-	adw_banner_set_revealed(ADW_BANNER(infobar), TRUE);
-	add_to(vbox, infobar, FALSE, FALSE, 0, 0);
+	#if ADW_CHECK_VERSION (1,3,0)
+		infobar = adw_banner_new(_app("This is an info bar."));
+		adw_banner_set_button_label(ADW_BANNER(infobar), _gtk("_OK"));
+		adw_banner_set_revealed(ADW_BANNER(infobar), TRUE);
+		add_to(vbox, infobar, FALSE, FALSE, 0, 0);
 
-	infobar = adw_banner_new(_app("This is a question bar."));
-	adw_banner_set_button_label(ADW_BANNER(infobar), _app("Ok"));
-	adw_banner_set_revealed(ADW_BANNER(infobar), TRUE);
-	gtk_widget_add_css_class(infobar, "question");
-	add_to(vbox, infobar, FALSE, FALSE, 0, 0);
+		infobar = adw_banner_new(_app("This is a question bar."));
+		adw_banner_set_button_label(ADW_BANNER(infobar), _app("Ok"));
+		adw_banner_set_revealed(ADW_BANNER(infobar), TRUE);
+		gtk_widget_add_css_class(infobar, "question");
+		add_to(vbox, infobar, FALSE, FALSE, 0, 0);
 
-	infobar = adw_banner_new(_app("This is a warning bar."));
-	adw_banner_set_revealed(ADW_BANNER(infobar), TRUE);
-	gtk_widget_add_css_class(infobar, "warning");
-	add_to(vbox, infobar, FALSE, FALSE, 0, 0);
+		infobar = adw_banner_new(_app("This is a warning bar."));
+		adw_banner_set_revealed(ADW_BANNER(infobar), TRUE);
+		gtk_widget_add_css_class(infobar, "warning");
+		add_to(vbox, infobar, FALSE, FALSE, 0, 0);
 
-	infobar = adw_banner_new(_app("This is an error bar."));
-	adw_banner_set_revealed(ADW_BANNER(infobar), TRUE);
-	gtk_widget_add_css_class(infobar, "error");
-	add_to(vbox, infobar, FALSE, FALSE, 0, 0);
+		infobar = adw_banner_new(_app("This is an error bar."));
+		adw_banner_set_revealed(ADW_BANNER(infobar), TRUE);
+		gtk_widget_add_css_class(infobar, "error");
+		add_to(vbox, infobar, FALSE, FALSE, 0, 0);
+	#else
+		infobar = gtk_info_bar_new_with_buttons(_gtk("_OK"), GTK_RESPONSE_OK, NULL);
+		gtk_info_bar_set_message_type(GTK_INFO_BAR(infobar), GTK_MESSAGE_INFO);
+		gtk_info_bar_add_child(GTK_INFO_BAR(infobar), gtk_label_new(_app("This is an info bar.")));
+		add_to(vbox, infobar, FALSE, FALSE, 0, 0);
+
+		infobar = gtk_info_bar_new_with_buttons(_app("Ok"), GTK_RESPONSE_OK, NULL);
+		gtk_info_bar_set_message_type(GTK_INFO_BAR(infobar), GTK_MESSAGE_QUESTION);
+		gtk_info_bar_add_child(GTK_INFO_BAR(infobar), gtk_label_new(_app("This is a question bar.")));
+		add_to(vbox, infobar, FALSE, FALSE, 0, 0);
+
+		infobar = gtk_info_bar_new();
+		gtk_info_bar_set_message_type(GTK_INFO_BAR(infobar), GTK_MESSAGE_WARNING);
+		gtk_info_bar_add_child(GTK_INFO_BAR(infobar), gtk_label_new(_app("This is a warning bar.")));
+		add_to(vbox, infobar, FALSE, FALSE, 0, 0);
+
+		infobar = gtk_info_bar_new();
+		gtk_info_bar_set_message_type(GTK_INFO_BAR(infobar), GTK_MESSAGE_ERROR);
+		gtk_info_bar_add_child(GTK_INFO_BAR(infobar), gtk_label_new(_app("This is an error bar.")));
+		add_to(vbox, infobar, FALSE, FALSE, 0, 0);
+	#endif
 
 	calendar = gtk_calendar_new();
 	gtk_calendar_set_show_day_names(GTK_CALENDAR(calendar), TRUE);
@@ -3356,28 +3470,45 @@ static void dialog_scales() {
 
 static void show_dialog(GtkWidget *content, int width) {
 
-	AdwDialog *dialog;
-	GtkWidget *btn;
-
-	dialog = adw_dialog_new();
-	gchar *text = g_strdup_printf("%s - GTK %d.%d Adwaita %d.%d", "AdwDialog", GTK_MAJOR_VERSION, GTK_MINOR_VERSION, ADW_MAJOR_VERSION, ADW_MINOR_VERSION);
-	adw_dialog_set_title(dialog, text);
-	g_free(text);
-
 	GtkWidget *toolbarview = adw_toolbar_view_new();
 	adw_toolbar_view_add_top_bar(ADW_TOOLBAR_VIEW(toolbarview), adw_header_bar_new());
 	adw_toolbar_view_set_content(ADW_TOOLBAR_VIEW(toolbarview), content);
-	adw_dialog_set_child(dialog, toolbarview);
 
-	btn = gtk_button_new_with_mnemonic(_gtk("_Close"));
+	GtkWidget *btn = gtk_button_new_with_mnemonic(_gtk("_Close"));
 	gtk_widget_set_halign(btn, GTK_ALIGN_END);
 	adw_toolbar_view_add_bottom_bar(ADW_TOOLBAR_VIEW(toolbarview), btn);
-	g_signal_connect_swapped(btn, "clicked", G_CALLBACK(adw_dialog_close), dialog);
 
-	gtk_widget_set_name(GTK_WIDGET(dialog), "AwfDialogWindow");
-	adw_dialog_set_content_width(dialog, width);
-	adw_dialog_set_focus(dialog, btn);
-	adw_dialog_present(dialog, window);
+	// AdwDialog or AdwWindow:Modal
+	#if ADW_CHECK_VERSION (1,5,0)
+		AdwDialog *dialog = adw_dialog_new();
+		adw_dialog_set_child(dialog, toolbarview);
+		g_signal_connect_swapped(btn, "clicked", G_CALLBACK(adw_dialog_close), dialog);
+
+		gchar *text = g_strdup_printf("%s - GTK %d.%d Adwaita %d.%d", "AdwDialog", GTK_MAJOR_VERSION, GTK_MINOR_VERSION, ADW_MAJOR_VERSION, ADW_MINOR_VERSION);
+		adw_dialog_set_title(dialog, text);
+		g_free(text);
+
+		gtk_widget_set_name(GTK_WIDGET(dialog), "AwfDialogWindow");
+		adw_dialog_set_content_width(dialog, width);
+		adw_dialog_set_focus(dialog, btn);
+		adw_dialog_present(dialog, window);
+	#else
+		GtkWidget *dialog = adw_window_new();
+		adw_window_set_content(ADW_WINDOW(dialog), toolbarview);
+		g_signal_connect_swapped(btn, "clicked", G_CALLBACK(gtk_window_destroy), dialog);
+
+		gchar *text = g_strdup_printf("%s - GTK %d.%d Adwaita %d.%d", "AdwWindow:Modal", GTK_MAJOR_VERSION, GTK_MINOR_VERSION, ADW_MAJOR_VERSION, ADW_MINOR_VERSION);
+		gtk_window_set_title(GTK_WINDOW(dialog), text);
+		g_free(text);
+
+		gtk_window_set_modal(GTK_WINDOW(dialog), TRUE);
+		gtk_window_set_transient_for(GTK_WINDOW(dialog), GTK_WINDOW(window));
+		gtk_widget_set_name(dialog, "AwfDialogWindow");
+		gtk_window_set_resizable(GTK_WINDOW(dialog), FALSE);
+		gtk_widget_set_size_request(dialog, width, -1);
+		gtk_widget_grab_focus(btn);
+		gtk_window_present(GTK_WINDOW(dialog));
+	#endif
 }
 
 

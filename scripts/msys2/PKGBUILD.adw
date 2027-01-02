@@ -11,7 +11,7 @@ pkgdesc='Theme preview application for Adwaita (mingw-w64)'
 url='https://github.com/luigifab/awf-extended'
 license=('spdx:GPL-3.0-or-later')
 arch=('any')
-depends=("${MINGW_PACKAGE_PREFIX}-gtk4>=4.14.0" "${MINGW_PACKAGE_PREFIX}-libadwaita>=1.5.0" "${MINGW_PACKAGE_PREFIX}-hicolor-icon-theme")
+depends=("${MINGW_PACKAGE_PREFIX}-gtk4>=4.8.0" "${MINGW_PACKAGE_PREFIX}-libadwaita>=1.2.0" "${MINGW_PACKAGE_PREFIX}-hicolor-icon-theme")
 makedepends=("${MINGW_PACKAGE_PREFIX}-autotools" "${MINGW_PACKAGE_PREFIX}-cc" "${MINGW_PACKAGE_PREFIX}-gettext-tools" "${MINGW_PACKAGE_PREFIX}-imagemagick")
 #makedepends=('autoconf' 'automake' 'desktop-file-utils' 'gcc' 'gettext' 'gtk4' 'libadwaita')
 source=("https://github.com/luigifab/awf-extended/archive/v${pkgver}/awf-extended-${pkgver}.tar.gz")

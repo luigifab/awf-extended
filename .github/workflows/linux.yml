@@ -1,0 +1,89 @@
+# Made by Claude Opus 5.6
+name: Build packages
+on:
+  push:
+    branches: [nightly]
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Prepare source packages
+        run: |
+          # use the pushed code instead of the release archive, do not sign, replace experimental by unstable
+          sed -i 's/if \[ true \]/if [ ! true ]/; /^\s*debsign /d; s/in experimental tenacious/in experimental unstable tenacious/; /+src\/$/{n;s/cd .*/continue/}' scripts/debian*/deb.sh
+          docker run --rm -e USER=root -v "$PWD":/awf -w /awf debian:testing bash -c '
+            apt-get update
+            apt-get install -y --no-install-recommends autotools-dev build-essential devscripts dh-autoreconf dh-make
+            for file in $(ls scripts/debian*/deb.sh | grep -v "gtk5\|qt7"); do bash $file; done'
+      - uses: actions/cache/save@v6
+        with:
+          key: sources-${{ github.run_id }}
+          path: scripts/debian*/builder
+  deb:
+    needs: sources
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { serie: testing,   image: "debian:testing" }
+          - { serie: unstable,  image: "debian:unstable" }
+          - { serie: mx25,      image: "debian:13" }
+          - { serie: mx23,      image: "debian:12" }
+          - { serie: tenacious, image: "ubuntu:tenacious" }
+          - { serie: stonking,  image: "ubuntu:stonking" }
+          - { serie: resolute,  image: "ubuntu:resolute" }
+          - { serie: noble,     image: "ubuntu:noble" }
+          - { serie: jammy,     image: "ubuntu:jammy" }
+          - { serie: focal,     image: "ubuntu:focal" }
+          - { serie: bionic,    image: "ubuntu:bionic" }
+          - { serie: xenial,    image: "ubuntu:xenial" }
+          - { serie: trusty,    image: "ubuntu:trusty" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          key: sources-${{ github.run_id }}
+          path: scripts/debian*/builder
+          fail-on-cache-miss: true
+      - name: Build packages
+        run: docker run --rm -e DATE="$(git log -1 --format=%cd --date=format:%Y%m%d)" -v "$PWD":/awf ${{ matrix.image }} bash /awf/scripts/nightly/deb.sh ${{ matrix.serie }}
+      - name: Upload packages
+        if: always()
+        uses: ./scripts/nightly
+  others:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - fedora:latest
+          - opensuse/tumbleweed
+          - mageia:latest
+          - archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build packages
+        run: docker run --rm -e DATE="$(git log -1 --format=%cd --date=format:%Y%m%d)" -v "$PWD":/awf ${{ matrix.image }} bash /awf/scripts/nightly/others.sh
+      - name: Upload packages
+        if: always()
+        uses: ./scripts/nightly
+  mail:
+    needs: [deb, others]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MAIL_TO: ${{ secrets.MAIL_TO }}
+      SMTP_URL: ${{ secrets.SMTP_URL }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      RESULT: "deb ${{ needs.deb.result }}, others ${{ needs.others.result }}"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Send mail
+        if: env.MAIL_TO != '' && env.SMTP_URL != '' && env.SMTP_USER != ''
+        run: bash scripts/nightly/mail.sh

@@ -326,7 +326,7 @@ if test "x$enable_qt4" = "xyes" || test "x$enable_qt5" = "xyes" || test "x$enabl
 fi
 
 # ADW
-PKG_CHECK_MODULES(ADWAITA, libadwaita-1 >= 1.5.0, ADW_SUFFIX=1, ADW_SUFFIX=-1)
+PKG_CHECK_MODULES(ADWAITA, [gtk4 >= 4.8.0 libadwaita-1 >= 1.2.0], ADW_SUFFIX=1, ADW_SUFFIX=-1)
 if test "x$enable_adw" = "xyes"; then
   if test "x$only_adw" = "xyes" && test "x$ADW_SUFFIX" != "x1"; then
     AC_MSG_ERROR([ADWAITA not found (FATAL)])
@@ -337,7 +337,7 @@ else
 fi
 
 # HDY
-PKG_CHECK_MODULES(HANDY, libhandy-1 >= 1.0.0, HDY_SUFFIX=1, HDY_SUFFIX=-1)
+PKG_CHECK_MODULES(HANDY, [gtk+-3.0 >= 3.24.1 libhandy-1 >= 1.0.0], HDY_SUFFIX=1, HDY_SUFFIX=-1)
 if test "x$enable_hdy" = "xyes"; then
   if test "x$only_hdy" = "xyes" && test "x$HDY_SUFFIX" != "x1"; then
     AC_MSG_ERROR([HANDY not found (FATAL)])
